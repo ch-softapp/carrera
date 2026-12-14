@@ -1,0 +1,18 @@
+{
+  "ip": "192.168.0.79",
+  "port": 33000,
+  "readerType": "ifm_dte804",
+  "protocol": "tcp",
+  "format": "decimal",
+  "chipLength": 3,
+  "uidPosition": 5,
+  "uidExtract": 3,
+  "inboxPath": "inbox",
+  "cmdMode": true,
+  "pollInterval": 20,
+  "debounceTime": 1000,
+  "validationEnabled": false,
+  "validationPosition": 0,
+  "validationLength": 0,
+  "validationValue": ""
+}

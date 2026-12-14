@@ -1,0 +1,59 @@
+name: Pi-Image bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, pi-image]
+    tags: ['v*']
+    paths: ['app/**', 'pi-gen/**', '.github/workflows/build-image.yml']
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: App in die Stage kopieren
+        run: |
+          mkdir -p pi-gen/stage-carrera/01-app/files/app
+          cp -a app/. pi-gen/stage-carrera/01-app/files/app/
+          rm -f pi-gen/stage-carrera/01-app/files/app/*.log
+          chmod +x pi-gen/stage-carrera/prerun.sh pi-gen/stage-carrera/01-app/00-run.sh
+
+      - name: Image mit pi-gen bauen
+        id: build
+        uses: usimd/pi-gen-action@v1
+        with:
+          image-name: carrera-zeitnahme
+          release: trixie
+          pi-gen-version: arm64
+          stage-list: stage0 stage1 stage2 ./pi-gen/stage-carrera
+          hostname: carrera
+          username: pi
+          password: carrera
+          disable-first-boot-user-rename: 1
+          enable-ssh: 1
+          locale: de_DE.UTF-8
+          keyboard-keymap: de
+          keyboard-layout: German
+          timezone: Europe/Berlin
+          wpa-country: DE
+          compression: xz
+          increase-runner-disk-size: true
+
+      - name: Image als Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: carrera-zeitnahme-image
+          path: ${{ steps.build.outputs.image-path }}
+          compression-level: 0
+          retention-days: 30
+
+      - name: Release anlegen (nur bei Tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.build.outputs.image-path }}

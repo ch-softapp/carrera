@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Carrera Zeitnahme</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#171b22; --panel2:#1f242d; --line:#2b313c;
+    --text:#e9edf2; --mute:#8a94a3; --accent:#ffcc00; --good:#2ecc71; --bad:#e74c3c; --purple:#b46cff;
+    --d0:#e53935; --d1:#1e88e5; --d2:#43a047; --d3:#fb8c00;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:"DejaVu Sans","Segoe UI",Roboto,Arial,sans-serif; overflow:hidden}
+  body{display:flex; flex-direction:column}
+  button{font:inherit; color:inherit; background:var(--panel2); border:1px solid var(--line);
+    border-radius:10px; padding:8px 12px; cursor:pointer; touch-action:manipulation}
+  button:active{transform:scale(.97); filter:brightness(1.2)}
+  .num{font-variant-numeric:tabular-nums; font-family:"DejaVu Sans Mono",Consolas,monospace}
+  .screen{display:none; flex:1; min-height:0; flex-direction:column; padding:8px; gap:8px}
+  .screen.on{display:flex}
+
+  /* Kopfzeile */
+  header{display:flex; align-items:center; gap:10px; padding:6px 10px; background:var(--panel);
+    border-bottom:1px solid var(--line); font-size:15px; min-height:40px}
+  header .title{font-weight:700; letter-spacing:.5px}
+  header .sp{flex:1}
+  .dot{width:12px; height:12px; border-radius:50%; background:var(--bad); display:inline-block; margin-right:6px; vertical-align:-1px}
+  .dot.ok{background:var(--good)}
+  #lastRead{color:var(--mute); font-size:13px}
+
+  /* Setup */
+  .setup{display:grid; grid-template-columns:1.15fr 1fr; gap:8px; flex:1; min-height:0}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:6px; min-height:0}
+  .card h3{margin:0 0 2px; font-size:13px; color:var(--mute); font-weight:600; text-transform:uppercase; letter-spacing:.8px}
+  .drv{display:flex; align-items:center; gap:6px; background:var(--panel2); border-radius:10px; padding:5px 6px}
+  .drv.off{opacity:.3}
+  .sw{width:10px; align-self:stretch; border-radius:5px}
+  .drv .name{flex:1; text-align:left; font-size:17px; font-weight:600; padding:8px 10px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+  .drv .chip{font-size:13px; width:132px; flex:none}
+  .drv .chip.learn{background:var(--accent); color:#000; animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.55}}
+  .row{display:flex; align-items:center; gap:8px}
+  .row .lbl{flex:1; font-size:15px}
+  .seg{display:flex; gap:4px}
+  .seg button{flex:1; font-size:14px; padding:9px 4px}
+  .seg button.sel{background:var(--accent); color:#000; border-color:var(--accent); font-weight:700}
+  .step{display:flex; align-items:center; gap:4px}
+  .step button{width:40px; height:36px; padding:0; font-size:20px; font-weight:700}
+  .step .v{min-width:74px; text-align:center; font-size:17px; font-weight:700}
+  .startbar{display:flex; gap:8px}
+  #btnStart{flex:1; font-size:24px; font-weight:800; background:var(--good); color:#04210f; border:none; padding:12px}
+  #btnStart:disabled{opacity:.4}
+  #recordLine{font-size:13px; color:var(--mute)}
+
+  /* Rennen */
+  .racebar{display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:4px 12px}
+  .racebar .mode{font-size:14px; color:var(--mute); min-width:150px}
+  .racebar .clock{flex:1; text-align:center; font-size:38px; font-weight:800}
+  .racebar .info{font-size:18px; min-width:150px; text-align:right; font-weight:700}
+  .flag{background:repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0/16px 16px; color:#000; padding:2px 8px; border-radius:6px}
+  .grid{flex:1; display:grid; gap:8px; min-height:0}
+  .grid.n1{grid-template-columns:1fr}
+  .grid.n2{grid-template-columns:1fr 1fr}
+  .grid.n3,.grid.n4{grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr}
+  .tile{position:relative; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden;
+    display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto 1fr auto; padding:6px 10px 6px 18px; transition:background .25s}
+  .tile .stripe{position:absolute; left:0; top:0; bottom:0; width:10px}
+  .tile .pos{grid-row:1/3; font-size:44px; font-weight:900; margin-right:10px; align-self:center; color:var(--mute)}
+  .tile .pos.p1{color:var(--accent)}
+  .tile .nm{font-size:20px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; align-self:end}
+  .tile .laps{grid-row:1/3; grid-column:3; text-align:right; align-self:center}
+  .tile .laps b{font-size:52px; line-height:1; display:block}
+  .tile .laps small{font-size:12px; color:var(--mute)}
+  .tile .last{font-size:30px; font-weight:800; align-self:center}
+  .tile .foot{grid-column:1/4; display:flex; gap:14px; font-size:14px; color:var(--mute); align-items:center}
+  .tile .foot .bst{color:var(--text)}
+  .tile .foot .sp{flex:1}
+  .tile .plus{padding:2px 10px; font-size:14px}
+  .tile.flash{background:#24303d}
+  .tile.pb .last{color:var(--good)}
+  .tile.ob .last{color:var(--purple)}
+  .tile.done{outline:3px solid #fff}
+  .grid.n1 .tile .last{font-size:64px} .grid.n1 .tile .laps b{font-size:96px}
+  .grid.n2 .tile{grid-template-columns:auto 1fr; grid-template-rows:auto auto 1fr auto}
+  .grid.n2 .tile .pos{grid-row:1} .grid.n2 .tile .laps{grid-row:2; grid-column:1/3; text-align:center}
+  .grid.n2 .tile .last{grid-column:1/3; text-align:center; font-size:40px}
+  .grid.n2 .tile .laps b{font-size:80px}
+  .grid.n2 .tile .foot{grid-column:1/3}
+  .racectl{display:flex; gap:8px}
+  .racectl button{flex:1; padding:8px; font-size:15px}
+
+  /* Countdown */
+  #cd{position:fixed; inset:0; background:rgba(0,0,0,.88); display:none; flex-direction:column; align-items:center; justify-content:center; gap:24px; z-index:20}
+  #cd.on{display:flex}
+  .lights{display:flex; gap:18px}
+  .light{width:70px; height:70px; border-radius:50%; background:#2a0000; border:4px solid #111; box-shadow:inset 0 0 12px #000}
+  .light.r{background:#ff2020; box-shadow:0 0 30px #ff2020}
+  .light.g{background:#22ff55; box-shadow:0 0 30px #22ff55}
+  #cdNum{font-size:96px; font-weight:900}
+
+  /* Ergebnis */
+  table{width:100%; border-collapse:collapse}
+  th,td{padding:8px 6px; text-align:left; border-bottom:1px solid var(--line); font-size:18px}
+  th{font-size:12px; color:var(--mute); text-transform:uppercase; font-weight:600}
+  td.r,th.r{text-align:right}
+  tr.win td{font-weight:800; color:var(--accent)}
+  .resbtns{display:flex; gap:8px}
+  .resbtns button{flex:1; padding:14px; font-size:20px; font-weight:800}
+  #btnAgain{background:var(--good); color:#04210f; border:none}
+
+  /* Modals */
+  .modal{position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:30}
+  .modal.on{display:flex}
+  .modal .box{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; width:min(780px,98vw); max-height:96vh; display:flex; flex-direction:column; gap:8px}
+  #kbField{font-size:24px; background:#000; border-radius:8px; padding:8px 12px; min-height:46px}
+  #kbField::after{content:"|"; animation:blink 1s infinite; color:var(--accent)}
+  .kb{display:flex; flex-direction:column; gap:5px}
+  .kb .kr{display:flex; gap:5px; justify-content:center}
+  .kb button{flex:1; max-width:70px; height:48px; font-size:20px; padding:0}
+  .kb button.w{max-width:none; flex:2}
+  #reads{font-size:13px; color:var(--mute); height:90px; overflow:hidden; background:#000; border-radius:8px; padding:6px}
+  #toast{position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#000; border:1px solid var(--accent); color:var(--accent);
+    padding:8px 16px; border-radius:10px; font-size:16px; z-index:40; display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="title">🏁 Carrera Zeitnahme</span>
+  <span><span id="dot" class="dot"></span><span id="conn">Verbinde…</span></span>
+  <span class="sp"></span>
+  <span id="lastRead"></span>
+</header>
+
+<!-- ============ EINSTELLUNGEN ============ -->
+<section id="sSetup" class="screen on">
+  <div class="setup">
+    <div class="card">
+      <div class="row"><h3 class="lbl">Fahrer</h3>
+        <div class="step"><button data-step="count" data-d="-1">−</button><span class="v" id="vCount"></span><button data-step="count" data-d="1">+</button></div>
+      </div>
+      <div id="drivers" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div style="flex:1"></div>
+      <div id="recordLine"></div>
+    </div>
+    <div class="card">
+      <h3>Modus</h3>
+      <div class="seg" id="segMode">
+        <button data-mode="laps">Feste Runden</button>
+        <button data-mode="most">Meiste Runden</button>
+        <button data-mode="best">Schnellste Runde</button>
+      </div>
+      <div class="row"><span class="lbl" id="lblTarget">Runden</span>
+        <div class="step"><button data-step="target" data-d="-1">−</button><span class="v" id="vTarget"></span><button data-step="target" data-d="1">+</button></div></div>
+      <div class="row"><span class="lbl">Min. Rundenzeit</span>
+        <div class="step"><button data-step="minLap" data-d="-1">−</button><span class="v" id="vMinLap"></span><button data-step="minLap" data-d="1">+</button></div></div>
+      <div class="row"><span class="lbl">Start-Countdown</span>
+        <div class="step"><button data-step="countdown" data-d="-1">−</button><span class="v" id="vCountdown"></span><button data-step="countdown" data-d="1">+</button></div></div>
+      <div class="row"><span class="lbl">Aufstellung</span>
+        <div class="seg" id="segStart" style="flex:1.4">
+          <button data-start="before">vor Ziellinie</button>
+          <button data-start="after">hinter Ziellinie</button>
+        </div></div>
+      <div style="flex:1"></div>
+      <div class="startbar">
+        <button id="btnTech">⚙ Technik</button>
+        <button id="btnStart">START</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RENNEN ============ -->
+<section id="sRace" class="screen">
+  <div class="racebar">
+    <span class="mode" id="rMode"></span>
+    <span class="clock num" id="rClock">0:00.0</span>
+    <span class="info" id="rInfo"></span>
+  </div>
+  <div class="grid" id="tiles"></div>
+  <div class="racectl">
+    <button id="btnFinish">🏁 Rennen beenden</button>
+    <button id="btnAbort">✕ Abbrechen</button>
+  </div>
+</section>
+
+<!-- ============ ERGEBNIS ============ -->
+<section id="sResult" class="screen">
+  <div class="card" style="flex:1; overflow:auto">
+    <h3 id="resTitle">Ergebnis</h3>
+    <table><thead id="resHead"></thead><tbody id="resBody"></tbody></table>
+    <div id="resNote" style="color:var(--mute);font-size:14px"></div>
+  </div>
+  <div class="resbtns">
+    <button id="btnSetup">⚙ Einstellungen</button>
+    <button id="btnAgain">↻ Rennen wiederholen</button>
+  </div>
+</section>
+
+<!-- Countdown -->
+<div id="cd"><div class="lights" id="lights"></div><div id="cdNum" class="num">5</div></div>
+
+<!-- Bildschirmtastatur -->
+<div class="modal" id="kbModal"><div class="box">
+  <div id="kbLabel" style="color:var(--mute);font-size:13px"></div>
+  <div id="kbField"></div>
+  <div class="kb" id="kb"></div>
+</div></div>
+
+<!-- Technik -->
+<div class="modal" id="techModal"><div class="box">
+  <h3 style="margin:0">Technik / Reader</h3>
+  <div class="row"><span class="lbl">Reader-IP</span><button id="btnIp" style="min-width:200px" class="num"></button></div>
+  <div class="row"><span class="lbl">Abfrage-Intervall (Poll)</span>
+    <div class="step"><button data-step="poll" data-d="-1">−</button><span class="v" id="vPoll"></span><button data-step="poll" data-d="1">+</button></div></div>
+  <div class="row"><span class="lbl">Durchfahrt Ende nach Lücke</span>
+    <div class="step"><button data-step="gap" data-d="-1">−</button><span class="v" id="vGap"></span><button data-step="gap" data-d="1">+</button></div></div>
+  <div class="row"><span class="lbl">Zeitpunkt der Durchfahrt</span>
+    <div class="seg" id="segPeak" style="flex:1.3"><button data-peak="1">stärkstes Signal</button><button data-peak="0">erste Lesung</button></div></div>
+  <div id="reads" class="num"></div>
+  <div class="row">
+    <button id="btnConnect" style="flex:1">Reader verbinden</button>
+    <button id="btnTechClose" style="flex:1; background:var(--accent); color:#000; font-weight:700">Fertig</button>
+  </div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Carrera Zeitnahme – Renn-UI für ifm DTE804 / LLRP Backend
+   Empfängt Rohlesungen ('read') vom Backend, bildet daraus
+   Durchfahrten (RSSI-Peak) und wertet das Rennen aus.
+   Test ohne Reader: Tasten 1–4 = Durchfahrt Fahrer 1–4.
+   ========================================================= */
+
+const BP = '__BACKEND_PORT__';
+const WS_URL = 'ws://' + (location.hostname || 'localhost') + ':' + (/^\d+$/.test(BP) ? BP : '8788');
+const COLORS = ['var(--d0)','var(--d1)','var(--d2)','var(--d3)'];
+const MODES = { laps:'Feste Runden', most:'Meiste Runden', best:'Schnellste Runde' };
+const $ = id => document.getElementById(id);
+
+/* ---------- Speicher (localStorage kann fehlen) ---------- */
+function load(key, def){ try{ const v = localStorage.getItem(key); return v ? Object.assign(def, JSON.parse(v)) : def; }catch(e){ return def; } }
+function save(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+const S = load('carrera.settings', {
+  count: 2,
+  drivers: [
+    {name:'Fahrer 1', chip:''}, {name:'Fahrer 2', chip:''},
+    {name:'Fahrer 3', chip:''}, {name:'Fahrer 4', chip:''}
+  ],
+  mode: 'laps', laps: 20, minutes: 3, minLap: 2.0, countdown: 5, startBefore: true,
+  ip: '', poll: 20, gap: 150, peak: true
+});
+let record = load('carrera.record', { ms: 0, name: '' });
+
+/* ---------- Ton ---------- */
+let actx = null;
+function beep(freq, dur, vol){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = freq; g.gain.value = vol || 0.08;
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+
+/* ---------- Formatierung ---------- */
+function fmt(ms, digits){
+  if (ms == null || !isFinite(ms)) return '–';
+  digits = digits == null ? 3 : digits;
+  const neg = ms < 0; ms = Math.abs(ms);
+  const m = Math.floor(ms / 60000), s = (ms % 60000) / 1000;
+  const ss = s.toFixed(digits);
+  return (neg ? '-' : '') + (m > 0 ? m + ':' + (s < 10 ? '0' : '') + ss : ss);
+}
+function clockFmt(ms){
+  ms = Math.max(0, ms);
+  const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, t = Math.floor(ms / 100) % 10;
+  return m + ':' + String(s).padStart(2, '0') + '.' + t;
+}
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2200); }
+
+/* =========================================================
+   WebSocket zum Backend
+   ========================================================= */
+let ws = null, backendCfg = null, readerOk = false, lastConnectSent = 0, gotRawReads = false;
+
+function wsConnect(){
+  try { ws = new WebSocket(WS_URL); } catch(e){ setTimeout(wsConnect, 2000); return; }
+  ws.onopen = () => setConn(false, 'Backend verbunden');
+  ws.onclose = () => { readerOk = false; setConn(false, 'Backend fehlt'); setTimeout(wsConnect, 2000); };
+  ws.onerror = () => {};
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch(e){ return; }
+    if (m.type === 'config'){ backendCfg = m.config; if (!S.ip) S.ip = backendCfg.ip; }
+    else if (m.type === 'status'){
+      readerOk = !!m.connected;
+      setConn(readerOk, m.message || (readerOk ? 'Reader verbunden' : 'Reader getrennt'));
+      if (!readerOk) autoConnect();
+    }
+    else if (m.type === 'read'){ gotRawReads = true; onRead(m.chipId, m.rssi, m.t); }
+    else if (m.type === 'transponder'){ if (!gotRawReads) onPass(m.chipId, performance.now(), m.rssi); }
+  };
+}
+function setConn(ok, txt){ $('dot').className = 'dot' + (ok ? ' ok' : ''); $('conn').textContent = txt; }
+
+function sendConnect(){
+  if (!ws || ws.readyState !== 1 || !backendCfg) return;
+  const c = backendCfg;
+  lastConnectSent = Date.now();
+  ws.send(JSON.stringify({ type:'connect', config:{
+    readerIp: S.ip || c.ip, readerPort: c.port, readerType: c.readerType, format: c.format,
+    chipLength: c.chipLength, uidPosition: c.uidPosition, uidExtract: c.uidExtract,
+    inboxPath: c.inboxPath, pollInterval: S.poll, debounceTime: c.debounceTime,
+    validationEnabled: c.validationEnabled, validationPosition: c.validationPosition,
+    validationLength: c.validationLength, validationValue: c.validationValue
+  }}));
+}
+function autoConnect(){ if (Date.now() - lastConnectSent > 12000) setTimeout(sendConnect, 300); }
+
+/* =========================================================
+   Durchfahrt-Erkennung: Lesungen eines Chips bündeln,
+   Ende nach S.gap ms ohne Lesung, Zeit = RSSI-Maximum
+   ========================================================= */
+const groups = new Map();   // chip -> {firstLocal, lastLocal, firstT, peakT, peakR, n}
+const readLog = [];
+
+function onRead(chip, rssi, t){
+  const now = performance.now();
+  if (typeof rssi !== 'number' || isNaN(rssi)) rssi = -999;
+  if (typeof t !== 'number') t = Date.now();
+  let g = groups.get(chip);
+  if (g && now - g.lastLocal > S.gap){ closeGroup(chip, g); g = null; }
+  if (!g){
+    g = { firstLocal: now, lastLocal: now, firstT: t, peakT: t, peakR: rssi, n: 0 };
+    groups.set(chip, g);
+  }
+  g.lastLocal = now; g.n++;
+  if (rssi > g.peakR){ g.peakR = rssi; g.peakT = t; }
+  readLog.unshift('Chip ' + chip + '  RSSI ' + rssi + '  ' + new Date().toLocaleTimeString('de-DE'));
+  if (readLog.length > 6) readLog.length = 6;
+  if ($('techModal').classList.contains('on')) $('reads').innerHTML = readLog.join('<br>');
+}
+function closeGroup(chip, g){
+  groups.delete(chip);
+  // Zeit auf Browseruhr: erste Lesung lokal + Abstand (Backenduhr) bis zum Peak
+  const passLocal = S.peak ? g.firstLocal + Math.max(0, g.peakT - g.firstT) : g.firstLocal;
+  onPass(chip, passLocal, g.peakR, g.n);
+}
+setInterval(() => {
+  const now = performance.now();
+  for (const [chip, g] of groups) if (now - g.lastLocal > S.gap) closeGroup(chip, g);
+}, 20);
+
+/* =========================================================
+   Rennen
+   ========================================================= */
+let R = null;            // laufendes Rennen
+let learnIdx = -1;       // Fahrer, dem gerade ein Chip angelernt wird
+let lastRaceCfg = null;
+
+function onPass(chip, t, rssi, n){
+  $('lastRead').textContent = 'Chip ' + chip + (rssi > -999 ? ' · ' + rssi + ' dBm' : '') + (n ? ' · ' + n + '×' : '');
+  if (learnIdx >= 0){
+    S.drivers.forEach((d, i) => { if (d.chip === chip && i !== learnIdx) d.chip = ''; });
+    S.drivers[learnIdx].chip = chip; learnIdx = -1; save('carrera.settings', S);
+    beep(1200, 0.12); renderSetup(); return;
+  }
+  if (!R || R.state !== 'run') return;
+  const idx = R.drivers.findIndex(d => d.chip === chip);
+  if (idx < 0){ toast('Unbekannter Chip ' + chip); return; }
+  registerPass(idx, t, false);
+}
+
+function startRace(){
+  const active = S.drivers.slice(0, S.count);
+  if (!active.some(d => d.chip)) toast('Hinweis: kein Chip angelernt – Test mit Tasten 1–' + S.count);
+  lastRaceCfg = JSON.parse(JSON.stringify(S));
+  R = {
+    state: 'countdown', mode: S.mode, laps: S.laps, durMs: S.minutes * 60000,
+    minLapMs: S.minLap * 1000, startBefore: S.startBefore,
+    t0: 0, flagT: 0, endT: 0, bestOverall: null,
+    drivers: active.map((d, i) => ({
+      i, name: d.name || ('Fahrer ' + (i + 1)), chip: d.chip, laps: 0, lapTimes: [], passTimes: [],
+      lastPass: null, best: null, last: null, finished: false, finishT: null, flash: 0, cls: ''
+    }))
+  };
+  buildTiles(); show('sRace'); renderRace();
+  runCountdown(S.countdown);
+}
+
+function runCountdown(sec){
+  const cd = $('cd'), L = $('lights'), N = 5;
+  L.innerHTML = ''; for (let i = 0; i < N; i++){ const d = document.createElement('div'); d.className = 'light'; L.appendChild(d); }
+  cd.classList.add('on');
+  const t0 = performance.now() + sec * 1000;
+  let lastShown = -1;
+  (function tick(){
+    if (!R || R.state !== 'countdown'){ cd.classList.remove('on'); return; }
+    const rem = t0 - performance.now();
+    if (rem <= 0){
+      R.t0 = t0; R.state = 'run';
+      [...L.children].forEach(l => l.className = 'light g');
+      $('cdNum').textContent = 'LOS!'; beep(1400, 0.6, 0.12);
+      setTimeout(() => cd.classList.remove('on'), 700);
+      return;
+    }
+    const s = Math.ceil(rem / 1000);
+    if (s !== lastShown){ lastShown = s; $('cdNum').textContent = s; beep(700, 0.15); }
+    const lit = Math.min(N, Math.ceil((1 - rem / (sec * 1000)) * N));
+    [...L.children].forEach((l, i) => l.className = 'light' + (i < lit ? ' r' : ''));
+    requestAnimationFrame(tick);
+  })();
+}
+
+function registerPass(idx, t, manual){
+  const d = R.drivers[idx];
+  if (d.finished || t < R.t0) return;
+  const ref = d.lastPass != null ? d.lastPass : (R.startBefore ? null : R.t0);
+  if (ref == null){                       // erste Durchfahrt = Start der 1. Runde
+    d.lastPass = t; d.flash = performance.now(); d.cls = ''; beep(900, 0.06);
+    renderRace(); return;
+  }
+  const dt = t - ref;
+  if (dt < R.minLapMs){ if (manual) toast('Zu kurz nach letzter Durchfahrt'); return; }
+  d.laps++; d.lapTimes.push(dt); d.passTimes.push(t); d.lastPass = t; d.last = dt;
+  d.cls = '';
+  if (d.best == null || dt < d.best){ d.best = dt; d.cls = 'pb'; }
+  if (R.bestOverall == null || dt < R.bestOverall){ R.bestOverall = dt; d.cls = 'ob'; }
+  d.flash = performance.now();
+  beep(d.cls === 'ob' ? 1600 : d.cls === 'pb' ? 1250 : 1000, 0.08);
+
+  if (R.mode === 'laps' && !R.flagT && d.laps >= R.laps){ R.flagT = t; }
+  if (R.flagT && !d.finished){ d.finished = true; d.finishT = t; beep(500, 0.3); }
+  if (R.drivers.every(x => x.finished)) endRace();
+  renderRace();
+}
+
+function ranked(){
+  const arr = R.drivers.slice();
+  if (R.mode === 'best'){
+    arr.sort((a, b) => (a.best == null) - (b.best == null) || (a.best - b.best) || (b.laps - a.laps));
+  } else {
+    arr.sort((a, b) => (b.laps - a.laps) || ((a.passTimes[a.laps - 1] || Infinity) - (b.passTimes[b.laps - 1] || Infinity)));
+  }
+  return arr;
+}
+function gapText(d, leader){
+  if (d === leader) return '';
+  if (R.mode === 'best'){ return d.best == null || leader.best == null ? '' : '+' + fmt(d.best - leader.best); }
+  if (d.laps < leader.laps){ const k = leader.laps - d.laps; return '+' + k + (k === 1 ? ' Runde' : ' Runden'); }
+  if (!d.laps) return '';
+  return '+' + fmt(d.passTimes[d.laps - 1] - leader.passTimes[d.laps - 1]);
+}
+
+function endRace(){
+  if (!R || R.state === 'done') return;
+  R.state = 'done'; R.endT = performance.now();
+  if (R.bestOverall != null && (!record.ms || R.bestOverall < record.ms)){
+    const who = R.drivers.find(d => d.best === R.bestOverall);
+    record = { ms: R.bestOverall, name: who ? who.name : '', date: new Date().toLocaleDateString('de-DE') };
+    save('carrera.record', record); R.newRecord = true;
+  }
+  beep(600, 0.2); setTimeout(() => beep(800, 0.2), 220); setTimeout(() => beep(1000, 0.4), 440);
+  renderResult(); show('sResult');
+}
+
+/* Uhr / Zeitende / Sicherheits-Timeout */
+setInterval(() => {
+  if (!R || R.state !== 'run') return;
+  const now = performance.now();
+  if ((R.mode === 'most' || R.mode === 'best') && !R.flagT && now - R.t0 >= R.durMs){
+    R.flagT = now; beep(500, 0.4);
+    // Fahrer ohne gestartete Runde gelten sofort als im Ziel
+    R.drivers.forEach(d => { if (d.lastPass == null){ d.finished = true; } });
+    if (R.drivers.every(x => x.finished)) endRace();
+  }
+  // Nach der Zielflagge: wer 30 s nicht durchkommt (abgeflogen), wird gewertet wie er steht
+  if (R.flagT && now - R.flagT > 30000){ R.drivers.forEach(d => d.finished = true); endRace(); return; }
+  renderClock(now);
+}, 50);
+
+/* =========================================================
+   Darstellung Rennen
+   ========================================================= */
+function buildTiles(){
+  const g = $('tiles'); g.className = 'grid n' + R.drivers.length; g.innerHTML = '';
+  R.drivers.forEach(d => {
+    const t = document.createElement('div'); t.className = 'tile'; t.id = 'tile' + d.i;
+    t.innerHTML =
+      '<div class="stripe" style="background:' + COLORS[d.i] + '"></div>' +
+      '<div class="pos num">-</div><div class="nm"></div>' +
+      '<div class="laps num"><b>0</b><small></small></div>' +
+      '<div class="last num">–</div>' +
+      '<div class="foot"><span>Beste <span class="bst num">–</span></span><span class="gap num"></span><span class="sp"></span>' +
+      '<button class="plus" data-plus="' + d.i + '">+1 Runde</button></div>';
+    g.appendChild(t);
+  });
+}
+function renderRace(){
+  if (!R) return;
+  $('rMode').textContent = MODES[R.mode] + (R.mode === 'laps' ? ' · ' + R.laps : ' · ' + (R.durMs / 60000) + ' min');
+  const rk = ranked(), leader = rk[0];
+  const now = performance.now();
+  R.drivers.forEach(d => {
+    const t = $('tile' + d.i); if (!t) return;
+    const pos = rk.indexOf(d) + 1;
+    const p = t.querySelector('.pos'); p.textContent = pos; p.className = 'pos num' + (pos === 1 ? ' p1' : '');
+    t.querySelector('.nm').textContent = d.name;
+    t.querySelector('.laps b').textContent = d.laps;
+    t.querySelector('.laps small').textContent = R.mode === 'laps' ? '/ ' + R.laps + ' Runden' : 'Runden';
+    t.querySelector('.last').textContent = d.last != null ? fmt(d.last) : (d.lastPass != null ? 'unterwegs' : 'Start…');
+    t.querySelector('.bst').textContent = fmt(d.best);
+    t.querySelector('.gap').textContent = gapText(d, leader);
+    t.className = 'tile ' + d.cls + (d.finished ? ' done' : '') + (now - d.flash < 400 ? ' flash' : '');
+  });
+  const lead = leader;
+  if (R.flagT) $('rInfo').innerHTML = '<span class="flag">ZIEL</span>';
+  else if (R.mode === 'laps') $('rInfo').textContent = 'Runde ' + Math.min(R.laps, lead.laps + 1) + '/' + R.laps;
+  else $('rInfo').textContent = 'Führt: ' + lead.name;
+}
+function renderClock(now){
+  const el = now - R.t0;
+  $('rClock').textContent = R.mode === 'laps' || R.flagT ? clockFmt(el) : clockFmt(R.durMs - el);
+  // Flash-Rückstellung
+  R.drivers.forEach(d => { if (d.flash && now - d.flash > 400 && now - d.flash < 500) renderRace(); });
+}
+
+/* =========================================================
+   Ergebnis
+   ========================================================= */
+function renderResult(){
+  const rk = ranked(), leader = rk[0];
+  $('resTitle').textContent = 'Ergebnis · ' + MODES[R.mode] + (R.mode === 'laps' ? ' (' + R.laps + ' Runden)' : ' (' + R.durMs / 60000 + ' min)');
+  $('resHead').innerHTML = '<tr><th>Pl.</th><th>Fahrer</th><th class="r">Runden</th><th class="r">Beste Runde</th><th class="r">Ø Runde</th><th class="r">' +
+    (R.mode === 'best' ? 'Abstand' : 'Zeit / Abstand') + '</th></tr>';
+  $('resBody').innerHTML = rk.map((d, i) => {
+    const avg = d.laps ? d.lapTimes.reduce((a, b) => a + b, 0) / d.laps : null;
+    const total = d.laps && d.passTimes.length ? d.passTimes[d.laps - 1] - R.t0 : null;
+    const last = i === 0 ? (R.mode === 'best' ? '' : fmt(total, 2)) : gapText(d, leader);
+    return '<tr class="' + (i === 0 ? 'win' : '') + '"><td>' + (i + 1) + '.</td>' +
+      '<td><span class="dot" style="background:' + COLORS[d.i] + '"></span>' + esc(d.name) + '</td>' +
+      '<td class="r num">' + d.laps + '</td>' +
+      '<td class="r num"' + (d.best === R.bestOverall && d.best != null ? ' style="color:var(--purple)"' : '') + '>' + fmt(d.best) + '</td>' +
+      '<td class="r num">' + fmt(avg) + '</td><td class="r num">' + last + '</td></tr>';
+  }).join('');
+  $('resNote').textContent = R.newRecord ? '★ Neuer Bahnrekord: ' + fmt(record.ms) + ' – ' + record.name
+    : (record.ms ? 'Bahnrekord: ' + fmt(record.ms) + ' – ' + record.name : '');
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* =========================================================
+   Einstellungen
+   ========================================================= */
+const STEPS = {
+  count:     { min:1,  max:4,   inc:1,   get:() => S.count,   set:v => S.count = v,   txt:v => v },
+  target:    { min:1,  max:999, inc:1,
+               get:() => S.mode === 'laps' ? S.laps : S.minutes,
+               set:v => { if (S.mode === 'laps') S.laps = v; else S.minutes = Math.min(v, 60); },
+               txt:v => S.mode === 'laps' ? v : v + ' min' },
+  minLap:    { min:0.5, max:30, inc:0.5, get:() => S.minLap, set:v => S.minLap = v, txt:v => v.toFixed(1) + ' s' },
+  countdown: { min:3,  max:10,  inc:1,   get:() => S.countdown, set:v => S.countdown = v, txt:v => v + ' s' },
+  poll:      { min:10, max:200, inc:5,   get:() => S.poll, set:v => S.poll = v, txt:v => v + ' ms' },
+  gap:       { min:50, max:600, inc:25,  get:() => S.gap,  set:v => S.gap = v,  txt:v => v + ' ms' }
+};
+function stepBy(key, dir){
+  const s = STEPS[key]; let v = s.get() + dir * s.inc;
+  v = Math.round(Math.min(s.max, Math.max(s.min, v)) * 10) / 10;
+  s.set(v); save('carrera.settings', S); renderSetup(); renderTech();
+}
+function renderSetup(){
+  $('vCount').textContent = S.count;
+  $('vTarget').textContent = STEPS.target.txt(STEPS.target.get());
+  $('lblTarget').textContent = S.mode === 'laps' ? 'Runden' : 'Renndauer';
+  $('vMinLap').textContent = STEPS.minLap.txt(S.minLap);
+  $('vCountdown').textContent = S.countdown + ' s';
+  [...$('segMode').children].forEach(b => b.classList.toggle('sel', b.dataset.mode === S.mode));
+  [...$('segStart').children].forEach(b => b.classList.toggle('sel', (b.dataset.start === 'before') === S.startBefore));
+  $('drivers').innerHTML = S.drivers.map((d, i) =>
+    '<div class="drv' + (i >= S.count ? ' off' : '') + '">' +
+      '<div class="sw" style="background:' + COLORS[i] + '"></div>' +
+      '<button class="name" data-name="' + i + '">' + esc(d.name || ('Fahrer ' + (i + 1))) + '</button>' +
+      '<button class="chip' + (learnIdx === i ? ' learn' : '') + '" data-learn="' + i + '">' +
+        (learnIdx === i ? 'Auto durchfahren…' : d.chip ? 'Chip ' + esc(d.chip) : 'Chip anlernen') + '</button>' +
+    '</div>').join('');
+  $('recordLine').textContent = record.ms ? '★ Bahnrekord ' + fmt(record.ms) + ' – ' + record.name + (record.date ? ' (' + record.date + ')' : '') : '';
+}
+function renderTech(){
+  $('btnIp').textContent = S.ip || (backendCfg ? backendCfg.ip : '–');
+  $('vPoll').textContent = S.poll + ' ms';
+  $('vGap').textContent = S.gap + ' ms';
+  [...$('segPeak').children].forEach(b => b.classList.toggle('sel', (b.dataset.peak === '1') === S.peak));
+  $('reads').innerHTML = readLog.join('<br>') || 'Noch keine Lesungen…';
+}
+
+function show(id){ ['sSetup','sRace','sResult'].forEach(s => $(s).classList.toggle('on', s === id)); }
+
+/* =========================================================
+   Bildschirmtastatur
+   ========================================================= */
+let kbVal = '', kbDone = null, kbShift = true, kbNum = false;
+const KB_ABC = ['1234567890', 'qwertzuiopü', 'asdfghjklöä', 'yxcvbnm-.'];
+function openKb(label, val, done, numeric){
+  kbVal = val || ''; kbDone = done; kbShift = !numeric && !kbVal; kbNum = !!numeric;
+  $('kbLabel').textContent = label; renderKb(); $('kbModal').classList.add('on');
+}
+function renderKb(){
+  $('kbField').textContent = kbVal;
+  const rows = kbNum ? ['123', '456', '789', '.0'] : KB_ABC;
+  let h = rows.map(r => '<div class="kr">' + [...r].map(c => {
+    const k = kbShift ? c.toUpperCase() : c; return '<button data-k="' + esc(k) + '">' + esc(k) + '</button>';
+  }).join('') + '</div>').join('');
+  h += '<div class="kr">' + (kbNum ? '' : '<button class="w" data-k="SHIFT">⇧</button><button class="w" style="flex:5" data-k=" ">Leerzeichen</button>') +
+       '<button class="w" data-k="BS">⌫</button><button class="w" data-k="OK" style="background:var(--good);color:#000;font-weight:800">OK</button></div>';
+  $('kb').innerHTML = h;
+}
+function kbPress(k){
+  if (k === 'OK'){ $('kbModal').classList.remove('on'); if (kbDone) kbDone(kbVal.trim()); return; }
+  if (k === 'BS') kbVal = kbVal.slice(0, -1);
+  else if (k === 'SHIFT') kbShift = !kbShift;
+  else { if (kbVal.length < 20) kbVal += k; if (kbShift && k !== ' ') kbShift = false; }
+  renderKb();
+}
+
+/* =========================================================
+   Events
+   ========================================================= */
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ds = b.dataset;
+  if (ds.step) stepBy(ds.step, +ds.d);
+  else if (ds.mode){ S.mode = ds.mode; save('carrera.settings', S); renderSetup(); }
+  else if (ds.start){ S.startBefore = ds.start === 'before'; save('carrera.settings', S); renderSetup(); }
+  else if (ds.peak){ S.peak = ds.peak === '1'; save('carrera.settings', S); renderTech(); }
+  else if (ds.name != null){ const i = +ds.name; openKb('Name Fahrer ' + (i + 1), /^Fahrer \d$/.test(S.drivers[i].name) ? '' : S.drivers[i].name, v => { S.drivers[i].name = v || ('Fahrer ' + (i + 1)); save('carrera.settings', S); renderSetup(); }); }
+  else if (ds.learn != null){ const i = +ds.learn; if (i < S.count){ learnIdx = learnIdx === i ? -1 : i; renderSetup(); } }
+  else if (ds.plus != null){ if (R && R.state === 'run') registerPass(+ds.plus, performance.now(), true); }
+  else if (ds.k != null) kbPress(ds.k);
+});
+$('btnStart').onclick = () => { learnIdx = -1; beep(1, 0.01, 0); startRace(); };
+$('btnAgain').onclick = () => { if (lastRaceCfg){ Object.assign(S, JSON.parse(JSON.stringify(lastRaceCfg))); } startRace(); };
+$('btnSetup').onclick = () => { R = null; renderSetup(); show('sSetup'); };
+$('btnFinish').onclick = () => {
+  if (!R) return;
+  if (R.state === 'run' && !R.flagT){ R.flagT = performance.now(); toast('Zielflagge – nächste Durchfahrt zählt als Ziel'); renderRace(); }
+  else { R.drivers.forEach(d => d.finished = true); endRace(); }
+};
+$('btnAbort').onclick = () => { R = null; $('cd').classList.remove('on'); renderSetup(); show('sSetup'); };
+$('btnTech').onclick = () => { renderTech(); $('techModal').classList.add('on'); };
+$('btnTechClose').onclick = () => $('techModal').classList.remove('on');
+$('btnConnect').onclick = () => { sendConnect(); toast('Verbinde Reader (' + (S.ip || '?') + ', ' + S.poll + ' ms)…'); };
+$('btnIp').onclick = () => openKb('Reader-IP', S.ip, v => { if (v) S.ip = v; save('carrera.settings', S); renderTech(); }, true);
+
+// Test/Notfall: Tasten 1–4 = Durchfahrt; Tastatur in Bildschirmtastatur
+document.addEventListener('keydown', e => {
+  if ($('kbModal').classList.contains('on')){
+    if (e.key === 'Enter') kbPress('OK'); else if (e.key === 'Backspace') kbPress('BS');
+    else if (e.key.length === 1){ kbShift = false; kbPress(e.key); }
+    e.preventDefault(); return;
+  }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 4 && R && R.state === 'run' && R.drivers[n - 1]) registerPass(n - 1, performance.now(), true);
+});
+
+renderSetup();
+wsConnect();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+[Unit]
+Description=Carrera Zeitnahme - GUI-Server
+After=network.target carrera-backend.service
+
+[Service]
+User=__USER__
+WorkingDirectory=/opt/carrera
+ExecStart=/usr/bin/node rfid_gui_server.js 8789 8788
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

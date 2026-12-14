@@ -1,0 +1,15 @@
+{
+  "name": "rfid-reader-system",
+  "version": "1.0.0",
+  "description": "RFID Reader Integration für CH-Timing (ifm DTE804)",
+  "main": "rfid_backend.js",
+  "scripts": {
+    "start": "node rfid_backend.js 8788",
+    "gui": "node rfid_gui_server.js 8789"
+  },
+  "dependencies": {
+    "ws": "^8.18.3"
+  },
+  "author": "Christoph Hoher",
+  "license": "MIT"
+}

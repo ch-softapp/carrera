@@ -1,0 +1,5 @@
+
+# --- Carrera Zeitnahme: Kiosk auf dem Display (tty1) starten ---
+if [ -z "$WAYLAND_DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+  while true; do /opt/carrera/kiosk.sh; sleep 2; done
+fi

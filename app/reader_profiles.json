@@ -1,0 +1,54 @@
+{
+  "profiles": {
+    "ifm_dte804": {
+      "name": "ifm DTE804",
+      "protocol": "tcp",
+      "defaultPort": 33000,
+      "description": "ifm DTE804 RFID Reader mit proprietärem Protokoll",
+      "features": {
+        "polling": true,
+        "cmdMode": true,
+        "realtime": false
+      },
+      "commands": {
+        "init": ["CU_01_00_0000_012_000_0A_00_00", "CI_01_11_0000_002_000_00_00_00"],
+        "read": "RP_01",
+        "delimiter": "\r\n"
+      }
+    },
+    "impinj_r420": {
+      "name": "Impinj Speedway R420",
+      "protocol": "llrp",
+      "defaultPort": 5084,
+      "description": "Impinj Speedway R420 mit LLRP Standard-Protokoll",
+      "features": {
+        "polling": false,
+        "cmdMode": false,
+        "realtime": true,
+        "rospec": true
+      },
+      "llrp": {
+        "version": "1.1",
+        "vendorId": 25882,
+        "subVendorId": 1
+      }
+    },
+    "generic_llrp": {
+      "name": "Generic LLRP Reader",
+      "protocol": "llrp",
+      "defaultPort": 5084,
+      "description": "Standard LLRP 1.1 kompatible Reader",
+      "features": {
+        "polling": false,
+        "cmdMode": false,
+        "realtime": true,
+        "rospec": true
+      },
+      "llrp": {
+        "version": "1.1",
+        "vendorId": 0,
+        "subVendorId": 0
+      }
+    }
+  }
+}

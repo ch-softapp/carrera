@@ -1,0 +1,15 @@
+# Feste Adresse für das Netz des RFID-Readers (DTE804 = 192.168.0.79).
+# Kein Gateway: Internet kommt bei Bedarf über WLAN (im Raspberry Pi Imager einstellen).
+[connection]
+id=carrera-eth0
+type=ethernet
+interface-name=eth0
+autoconnect=true
+
+[ipv4]
+method=manual
+address1=192.168.0.50/24
+never-default=true
+
+[ipv6]
+method=disabled
