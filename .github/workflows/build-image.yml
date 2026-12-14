@@ -2,9 +2,10 @@ name: Pi-Image bauen
 
 on:
   workflow_dispatch:
+  release:
+    types: [published]
   push:
     branches: [main, pi-image]
-    tags: ['v*']
     paths: ['app/**', 'pi-gen/**', '.github/workflows/build-image.yml']
 
 jobs:
@@ -52,8 +53,8 @@ jobs:
           compression-level: 0
           retention-days: 30
 
-      - name: Release anlegen (nur bei Tag v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Image an Release anhängen
+        if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.build.outputs.image-path }}

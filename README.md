@@ -10,7 +10,7 @@ Rundenzeiten für die Carrera-Bahn mit RFID: ifm DTE804 (oder LLRP-Reader), Rasp
 
 Der Workflow **Pi-Image bauen** startet bei jedem Push auf `app/` oder `pi-gen/`. Du kannst ihn auch von Hand starten: *Actions → Pi-Image bauen → Run workflow*.
 Ein Lauf dauert etwa 1–2 Stunden. Danach liegt das Image unter dem Lauf als Artefakt `carrera-zeitnahme-image` (`.img.xz`).
-Ein Tag `v*` (z. B. `v1.0`) legt zusätzlich ein Release mit dem Image an.
+Für eine dauerhafte Version: *Releases → Draft a new release*, Tag z. B. `v1.0` anlegen und veröffentlichen. Der Workflow baut dann das Image und hängt es an das Release an.
 
 ## Image aufspielen
 
