@@ -5,6 +5,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const raceApi = require('./race_api');
 
 const PORT = process.argv[2] || 8789;
 const BACKEND_PORT = process.argv[3] || 8788;
@@ -37,8 +38,9 @@ if (!fs.existsSync(GUI_FILE)) {
 log('GUI-Datei gefunden');
 
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/api/')) { raceApi.handle(req, res); return; }
   log('Request:', req.method, req.url);
-  
+
   if (req.url === '/race' || req.url === '/race.html') {
     fs.readFile(RACE_FILE, 'utf-8', (err, data) => {
       if (err) {

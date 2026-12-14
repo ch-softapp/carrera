@@ -55,7 +55,7 @@
   .row{display:flex; align-items:center; gap:8px}
   .row .lbl{flex:1; font-size:15px}
   .seg{display:flex; gap:4px}
-  .seg button{flex:1; font-size:14px; padding:9px 4px}
+  .seg button{flex:1; font-size:14px; padding:9px 4px; line-height:1.15}
   .seg button.sel{background:var(--accent); color:#000; border-color:var(--accent); font-weight:700}
   .step{display:flex; align-items:center; gap:4px}
   .step button{width:40px; height:36px; padding:0; font-size:20px; font-weight:700}
@@ -142,6 +142,28 @@
   tr.win td{font-weight:800; color:var(--accent)}
   .resbtns{display:flex; gap:8px}
   .resbtns button{flex:1; padding:14px; font-size:20px; font-weight:800}
+  .badge.miss{background:var(--orange); color:#2B1700; border:0; cursor:pointer}
+  .badge.fs{background:var(--bad); color:#fff}
+  #pauseOv{position:absolute; inset:66px 0 0 0; background:rgba(11,14,19,.82); display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:5; border-radius:12px; cursor:pointer}
+  #pauseOv.on{display:flex}
+  #pauseOv b{font-family:"Barlow Condensed",sans-serif; font-size:96px; font-weight:800; color:var(--accent); line-height:1}
+  #pauseOv span{font-size:18px; color:var(--text)}
+  .rbtn{cursor:pointer}
+  .plist{display:flex; flex-direction:column; gap:6px; overflow:auto; max-height:300px}
+  .pitem{display:flex; gap:6px}
+  .pitem .pick{flex:1; display:flex; justify-content:space-between; align-items:center; text-align:left; font-size:18px; font-weight:700; padding:10px 12px}
+  .pitem .pick small{font-size:14px; color:var(--mute); font-weight:600}
+  .pitem button.sm{font-size:14px; padding:6px 10px}
+  .laplist{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; overflow:auto; max-height:300px}
+  .laplist div{background:var(--panel2); border-radius:8px; padding:6px 10px; display:flex; justify-content:space-between; align-items:baseline; font-size:20px}
+  .laplist div small{font-size:12px; color:var(--mute); font-family:Inter,sans-serif}
+  .laplist div.best{outline:2px solid var(--purple)}
+  .laplist div.est{opacity:.6}
+  .chk{display:grid; grid-template-columns:26px 110px minmax(0,1fr); gap:8px; align-items:start; padding:8px 4px; border-bottom:1px solid var(--line); font-size:16px}
+  .chk .st{width:20px; height:20px; border-radius:50%; margin-top:2px}
+  .chk .st.ok{background:var(--good)} .chk .st.bad{background:var(--bad)} .chk .st.na{background:var(--mute)}
+  .chk .h{font-size:13px; color:var(--mute); margin-top:3px}
+  tr.clk{cursor:pointer}
   .hitem{display:grid; grid-template-columns:150px minmax(0,1fr) 170px; gap:12px; align-items:center; text-align:left; padding:10px 12px; font-size:16px}
   .hitem .when{color:var(--mute); font-size:14px}
   .hitem .win{font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -151,14 +173,15 @@
   /* Modals */
   .modal{position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:30}
   .modal.on{display:flex}
-  .modal .box{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; width:min(780px,98vw); max-height:96vh; display:flex; flex-direction:column; gap:8px}
+  .modal .box{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; width:min(780px,98vw); max-height:96vh; display:flex; flex-direction:column; gap:8px; overflow:auto}
+  .modal .box h3{margin:0; font-size:17px}
   #kbField{font-size:24px; background:#000; border-radius:8px; padding:8px 12px; min-height:46px}
   #kbField::after{content:"|"; animation:blink 1s infinite; color:var(--accent)}
   .kb{display:flex; flex-direction:column; gap:5px}
   .kb .kr{display:flex; gap:5px; justify-content:center}
   .kb button{flex:1; max-width:70px; height:48px; font-size:20px; padding:0}
   .kb button.w{max-width:none; flex:2}
-  #reads{font-size:13px; color:var(--mute); height:90px; overflow:hidden; background:#000; border-radius:8px; padding:6px}
+  #reads{font-size:13px; color:var(--mute); height:64px; overflow:hidden; background:#000; border-radius:8px; padding:6px}
   #toast{position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#000; border:1px solid var(--accent); color:var(--accent);
     padding:8px 16px; border-radius:10px; font-size:16px; z-index:40; display:none}
 </style>
@@ -186,11 +209,12 @@
     <div class="card">
       <h3>Modus</h3>
       <div class="seg" id="segMode">
+        <button data-mode="train">Training</button>
         <button data-mode="laps">Feste Runden</button>
         <button data-mode="most">Meiste Runden</button>
         <button data-mode="best">Schnellste Runde</button>
       </div>
-      <div class="row"><span class="lbl" id="lblTarget">Runden</span>
+      <div class="row" id="rowTarget"><span class="lbl" id="lblTarget">Runden</span>
         <div class="step"><button data-step="target" data-d="-1">−</button><span class="v" id="vTarget"></span><button data-step="target" data-d="1">+</button></div></div>
       <div class="row"><span class="lbl">Min. Rundenzeit</span>
         <div class="step"><button data-step="minLap" data-d="-1">−</button><span class="v" id="vMinLap"></span><button data-step="minLap" data-d="1">+</button></div></div>
@@ -200,6 +224,12 @@
         <div class="seg" id="segStart" style="flex:1.4">
           <button data-start="before">vor Ziellinie</button>
           <button data-start="after">hinter Ziellinie</button>
+        </div></div>
+      <div class="row"><span class="lbl">Fehlstart</span>
+        <div class="seg" id="segFs" style="flex:1.4">
+          <button data-fs="off">aus</button>
+          <button data-fs="warn">markieren</button>
+          <button data-fs="restart">Neustart</button>
         </div></div>
       <div style="flex:1"></div>
       <div class="startbar">
@@ -212,17 +242,19 @@
 </section>
 
 <!-- ============ RENNEN ============ -->
-<section id="sRace" class="screen" style="gap:6px">
+<section id="sRace" class="screen" style="gap:6px; position:relative">
   <div class="rtop">
     <div class="side"><span class="mode" id="rMode"></span><span class="sub" id="rSub"></span></div>
     <div class="mid"><span class="big num" id="rBig">0:00</span><div class="bar"><i id="rBar"></i></div></div>
     <div class="btns">
+      <button class="ib" id="btnPause" aria-label="Pause / Gelbe Flagge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
       <button class="ib" id="btnFinish" aria-label="Zielflagge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></svg></button>
       <button class="ib" id="btnAbort" aria-label="Rennen abbrechen (gedrückt halten)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="hold"></span></button>
     </div>
   </div>
   <div class="lblrow" id="rLabels"></div>
   <div id="rows"></div>
+  <div id="pauseOv" role="button" aria-label="Weiterfahren"><b>PAUSE</b><span>Uhr steht · Durchfahrten zählen nicht</span><span style="color:var(--mute)">Zum Weiterfahren tippen</span></div>
 </section>
 
 <!-- ============ ERGEBNIS ============ -->
@@ -232,6 +264,7 @@
     <div id="resDate" style="font-size:13px;color:var(--mute)"></div>
     <table><thead id="resHead"></thead><tbody id="resBody"></tbody></table>
     <div id="resNote" style="color:var(--mute);font-size:14px"></div>
+    <div style="color:var(--mute);font-size:13px">Fahrer antippen zeigt alle Runden.</div>
   </div>
   <div class="resbtns" id="resBtnsLive">
     <button id="btnSetup">Einstellungen</button>
@@ -245,11 +278,12 @@
 <!-- ============ LETZTE RENNEN ============ -->
 <section id="sHist" class="screen">
   <div class="card" style="flex:1; overflow:auto">
-    <h3>Letzte Rennen</h3>
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Letzte Rennen</h3><span id="histHint" style="font-size:13px;color:var(--mute)"></span></div>
     <div id="histList" style="display:flex;flex-direction:column;gap:6px"></div>
   </div>
   <div class="resbtns">
     <button id="btnHistClear" style="flex:0 0 220px">Verlauf löschen</button>
+    <a id="btnCsv" href="/api/history.csv" style="display:none; flex:0 0 200px; text-decoration:none; color:inherit; background:var(--panel2); border:1px solid var(--line); border-radius:10px; font-size:20px; font-weight:800; align-items:center; justify-content:center">CSV</a>
     <button id="btnHistClose">Zurück</button>
   </div>
 </section>
@@ -276,10 +310,45 @@
     <div class="seg" id="segPeak" style="flex:1.3"><button data-peak="1">stärkstes Signal</button><button data-peak="0">erste Lesung</button></div></div>
   <div id="reads" class="num"></div>
   <div class="row">
+    <button id="btnNet" style="flex:1">Netzwerk prüfen</button>
+    <button id="btnUpd" style="flex:1">Software-Update</button>
+  </div>
+  <div class="row">
     <button id="btnConnect" style="flex:1">Reader verbinden</button>
     <button id="btnReaderWeb" style="flex:1">Reader-Einstellungen (Leistung)</button>
     <button id="btnTechClose" style="flex:1; background:var(--accent); color:#000; font-weight:700">Fertig</button>
   </div>
+</div></div>
+
+<!-- Netzwerk-Check -->
+<div class="modal" id="netModal"><div class="box">
+  <h3>Netzwerk zum Reader</h3>
+  <div id="netList"><div style="color:var(--mute)">Prüfe…</div></div>
+  <div class="row"><button id="btnNetAgain" style="flex:1">Erneut prüfen</button><button data-close="netModal" style="flex:1;background:var(--accent);color:#000;font-weight:700">Schließen</button></div>
+</div></div>
+
+<!-- Software-Update -->
+<div class="modal" id="updModal"><div class="box">
+  <h3>Software-Update</h3>
+  <div id="updInfo" style="font-size:16px;line-height:1.5"></div>
+  <div class="row"><button id="btnUpdCheck" style="flex:1">Nach Update suchen</button><button id="btnUpdGo" style="flex:1;display:none;background:var(--good);color:#04210f;font-weight:800;border:none">Jetzt installieren</button>
+    <button data-close="updModal" style="flex:1;background:var(--accent);color:#000;font-weight:700">Schließen</button></div>
+</div></div>
+
+<!-- Fahrer-Auswahl -->
+<div class="modal" id="pickModal"><div class="box">
+  <h3 id="pickTitle">Fahrer wählen</h3>
+  <div class="plist" id="pickList"></div>
+  <div class="row"><button id="btnPickNew" style="flex:1;background:var(--good);color:#04210f;font-weight:800;border:none">Neuer Fahrer</button><button id="btnPickGuest" style="flex:1">Gast (ohne Profil)</button>
+    <button data-close="pickModal" style="flex:1">Abbrechen</button></div>
+</div></div>
+
+<!-- Rundenliste -->
+<div class="modal" id="lapModal"><div class="box">
+  <h3 id="lapTitle">Runden</h3>
+  <div id="lapSum" style="font-size:14px;color:var(--mute)"></div>
+  <div class="laplist num" id="lapList"></div>
+  <div class="row"><button data-close="lapModal" style="flex:1;background:var(--accent);color:#000;font-weight:700">Schließen</button></div>
 </div></div>
 
 <!-- Weboberfläche des Readers (Sendeleistung usw.) -->
@@ -302,7 +371,8 @@
 const BP = '__BACKEND_PORT__';
 const WS_URL = 'ws://' + (location.hostname || 'localhost') + ':' + (/^\d+$/.test(BP) ? BP : '8788');
 const COLORS = ['var(--d0)','var(--d1)','var(--d2)','var(--d3)'];
-const MODES = { laps:'Feste Runden', most:'Meiste Runden', best:'Schnellste Runde' };
+const MODES = { train:'Training', laps:'Feste Runden', most:'Meiste Runden', best:'Schnellste Runde' };
+const byBest = m => m === 'best' || m === 'train';
 const $ = id => document.getElementById(id);
 
 /* ---------- Speicher (localStorage kann fehlen) ---------- */
@@ -316,8 +386,19 @@ const S = load('carrera.settings', {
     {name:'Fahrer 3', chip:''}, {name:'Fahrer 4', chip:''}
   ],
   mode: 'laps', laps: 20, minutes: 3, minLap: 2.0, countdown: 5, startBefore: true,
-  ip: '', poll: 20, gap: 150, peak: true
+  ip: '', poll: 20, gap: 150, peak: true, falseStart: 'off'
 });
+if (!S.falseStart) S.falseStart = 'off';
+
+/* ---------- Server-API (Verlauf, Fahrer) mit Rückfall auf localStorage ---------- */
+const API = location.protocol.startsWith('http') ? '' : null;
+async function api(method, url, body){
+  if (API === null) throw new Error('offline');
+  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
 let record = load('carrera.record', { ms: 0, name: '' });
 
 /* ---------- Ton ---------- */
@@ -433,9 +514,14 @@ function onPass(chip, t, rssi, n){
     S.drivers[learnIdx].chip = chip; learnIdx = -1; save('carrera.settings', S);
     beep(1200, 0.12); renderSetup(); return;
   }
+  if (R && R.state === 'countdown'){
+    const k = R.drivers.findIndex(d => d.chip === chip);
+    if (k >= 0 && R.falseStart !== 'off') falseStart(k);
+    return;
+  }
   if (!R || R.state !== 'run') return;
   const idx = R.drivers.findIndex(d => d.chip === chip);
-  if (idx < 0){ toast('Unbekannter Chip ' + chip); return; }
+  if (idx < 0){ R.unknown = R.unknown || {}; if (!R.unknown[chip]){ R.unknown[chip] = 1; toast('Unbekannter Chip ' + chip); } return; }
   registerPass(idx, t, false);
 }
 
@@ -445,10 +531,10 @@ function startRace(){
   lastRaceCfg = JSON.parse(JSON.stringify(S));
   R = {
     state: 'countdown', mode: S.mode, laps: S.laps, durMs: S.minutes * 60000,
-    minLapMs: S.minLap * 1000, startBefore: S.startBefore,
-    t0: 0, flagT: 0, endT: 0, bestOverall: null,
+    minLapMs: S.minLap * 1000, startBefore: S.startBefore, falseStart: S.falseStart,
+    t0: 0, flagT: 0, endT: 0, bestOverall: null, paused: 0, pauseTotal: 0, cdToken: 0,
     drivers: active.map((d, i) => ({
-      i, name: d.name || ('Fahrer ' + (i + 1)), chip: d.chip, laps: 0, lapTimes: [], passTimes: [],
+      i, name: d.name || ('Fahrer ' + (i + 1)), chip: d.chip, pid: d.pid || null, laps: 0, lapTimes: [], passTimes: [], est: [],
       lastPass: null, best: null, last: null, finished: false, finishT: null, flash: 0, cls: ''
     }))
   };
@@ -456,14 +542,27 @@ function startRace(){
   runCountdown(S.countdown);
 }
 
+function falseStart(k){
+  const d = R.drivers[k];
+  beep(220, 0.5, 0.12);
+  if (R.falseStart === 'restart'){
+    toast('Fehlstart: ' + d.name + ' – Neustart');
+    R.cdToken++;
+    setTimeout(() => { if (R && R.state === 'countdown') runCountdown(S.countdown); }, 1500);
+  } else if (!d.falseStart){
+    d.falseStart = true; toast('Fehlstart: ' + d.name);
+  }
+}
 function runCountdown(sec){
   const cd = $('cd'), L = $('lights'), N = 5;
+  const token = ++R.cdToken;
   L.innerHTML = ''; for (let i = 0; i < N; i++){ const d = document.createElement('div'); d.className = 'light'; L.appendChild(d); }
   cd.classList.add('on');
   const t0 = performance.now() + sec * 1000;
   let lastShown = -1;
   (function tick(){
     if (!R || R.state !== 'countdown'){ cd.classList.remove('on'); return; }
+    if (R.cdToken !== token){ $('cdNum').textContent = 'FEHLSTART'; [...L.children].forEach(l => l.className = 'light'); return; }
     const rem = t0 - performance.now();
     if (rem <= 0){
       R.t0 = t0; R.state = 'run';
@@ -483,6 +582,7 @@ function runCountdown(sec){
 function registerPass(idx, t, manual){
   const d = R.drivers[idx];
   if (d.finished || t < R.t0) return;
+  if (R.paused){ if (manual) toast('Pause – zum Weiterfahren oben tippen'); return; }
   const ref = d.lastPass != null ? d.lastPass : (R.startBefore ? null : R.t0);
   if (ref == null){                       // erste Durchfahrt = Start der 1. Runde
     d.lastPass = t; d.flash = performance.now(); d.cls = ''; beep(900, 0.06);
@@ -490,22 +590,57 @@ function registerPass(idx, t, manual){
   }
   const dt = t - ref;
   if (dt < R.minLapMs){ if (manual) toast('Zu kurz nach letzter Durchfahrt'); return; }
-  d.laps++; d.lapTimes.push(dt); d.passTimes.push(t); d.lastPass = t; d.last = dt;
+  // Verdacht auf verpasste Runde: deutlich länger als üblich
+  const prev = d.lapTimes.filter((x, k) => !d.est[k]).slice(-6);
+  if (prev.length >= 3){
+    const med = prev.slice().sort((a, b) => a - b)[Math.floor(prev.length / 2)];
+    if (dt > 1.7 * med && dt < 3.5 * med) d.suspect = { k: d.lapTimes.length, at: performance.now() };
+  }
+  d.laps++; d.lapTimes.push(dt); d.est.push(false); d.passTimes.push(t); d.lastPass = t; d.last = dt;
   d.cls = '';
   if (d.best == null || dt < d.best){ if (d.best != null) d.pbAt = performance.now(); d.best = dt; d.cls = 'pb'; }
   if (R.bestOverall == null || dt < R.bestOverall){ R.bestOverall = dt; d.cls = 'ob'; }
   d.flash = performance.now();
   beep(d.cls === 'ob' ? 1600 : d.cls === 'pb' ? 1250 : 1000, 0.08);
 
+  checkFinish(d, t);
+  renderRace();
+}
+function checkFinish(d, t){
   if (R.mode === 'laps' && !R.flagT && d.laps >= R.laps){ R.flagT = t; }
   if (R.flagT && !d.finished){ d.finished = true; d.finishT = t; beep(500, 0.3); }
   if (R.drivers.every(x => x.finished)) endRace();
+}
+/* Verpasste Runde nachtragen: die verdächtige Runde in zwei Hälften teilen */
+function splitLap(idx){
+  const d = R.drivers[idx]; if (!d.suspect) return;
+  const k = d.suspect.k, x = d.lapTimes[k];
+  const half = x / 2, tMid = d.passTimes[k] - half;
+  d.lapTimes.splice(k, 1, half, half); d.est.splice(k, 1, true, true);
+  d.passTimes.splice(k, 0, tMid);
+  d.laps++; d.suspect = null;
+  beep(1000, 0.08); toast(d.name + ': Runde nachgetragen');
+  checkFinish(d, d.passTimes[d.passTimes.length - 1]);
+  renderRace();
+}
+/* Pause / Gelbe Flagge: Uhr und Rundenzeiten laufen nicht weiter */
+function togglePause(){
+  if (!R || R.state !== 'run') return;
+  const now = performance.now();
+  if (!R.paused){
+    R.paused = now; beep(400, 0.25); $('pauseOv').classList.add('on');
+  } else {
+    const dur = now - R.paused; R.paused = 0; R.pauseTotal += dur;
+    R.t0 += dur; if (R.flagT) R.flagT += dur;
+    R.drivers.forEach(d => { if (d.lastPass != null) d.lastPass += dur; });
+    $('pauseOv').classList.remove('on'); beep(900, 0.15); beep(1200, 0.15);
+  }
   renderRace();
 }
 
 function ranked(){
   const arr = R.drivers.slice();
-  if (R.mode === 'best'){
+  if (byBest(R.mode)){
     arr.sort((a, b) => (a.best == null) - (b.best == null) || (a.best - b.best) || (b.laps - a.laps));
   } else {
     arr.sort((a, b) => (b.laps - a.laps) || ((a.passTimes[a.laps - 1] || Infinity) - (b.passTimes[b.laps - 1] || Infinity)));
@@ -514,7 +649,7 @@ function ranked(){
 }
 function gapText(d, leader){
   if (d === leader) return '';
-  if (R.mode === 'best'){ return d.best == null || leader.best == null ? '' : '+' + fmt(d.best - leader.best); }
+  if (byBest(R.mode)){ return d.best == null || leader.best == null ? '' : '+' + fmt(d.best - leader.best); }
   if (d.laps < leader.laps){ const k = leader.laps - d.laps; return '+' + k + (k === 1 ? ' Runde' : ' Runden'); }
   if (!d.laps) return '';
   return '+' + fmt(d.passTimes[d.laps - 1] - leader.passTimes[d.laps - 1]);
@@ -529,15 +664,18 @@ function endRace(){
     save('carrera.record', record); R.newRecord = true;
   }
   beep(600, 0.2); setTimeout(() => beep(800, 0.2), 220); setTimeout(() => beep(1000, 0.4), 440);
+  $('pauseOv').classList.remove('on');
   const snap = snapshot();
-  if (snap.rows.some(x => x.laps > 0)) saveHistory(snap);
+  if (snap.rows.some(x => x.laps > 0)){ saveHistory(snap); updateProfiles(); }
   renderResult(snap, false); show('sResult');
 }
 
 /* Uhr / Zeitende / Sicherheits-Timeout */
 setInterval(() => {
   if (!R || R.state !== 'run') return;
+  if (R.paused){ renderTop(R.paused); return; }
   const now = performance.now();
+  R.drivers.forEach(d => { if (d.suspect && now - d.suspect.at > 12000){ d.suspect = null; renderRace(); } });
   if ((R.mode === 'most' || R.mode === 'best') && !R.flagT && now - R.t0 >= R.durMs){
     R.flagT = now; beep(500, 0.4);
     // Fahrer ohne gestartete Runde gelten sofort als im Ziel
@@ -555,8 +693,8 @@ setInterval(() => {
 const N = () => R.drivers.length;
 function layout(){
   const n = N(), m = R.mode;
-  if (n <= 2) return { cols: (n === 1 ? '120px' : '100px') + ' minmax(0,1fr) ' + (m === 'best' ? '210px' : '170px') + ' 200px', labels: '' };
-  if (m === 'best') return { cols: '70px minmax(0,1fr) 90px 110px 190px',
+  if (n <= 2) return { cols: (n === 1 ? '120px' : '100px') + ' minmax(0,1fr) ' + (byBest(m) ? '210px' : '170px') + ' 200px', labels: '' };
+  if (byBest(m)) return { cols: '70px minmax(0,1fr) 90px 110px 190px',
     labels: ['', 'Fahrer', 'Runden', 'Letzte', 'Beste Runde'], al: ['', '', 'r', 'r', 'r'] };
   return { cols: '84px minmax(0,1fr) 110px 100px 100px 120px',
     labels: ['', 'Fahrer', 'Runden', 'Letzte', 'Beste', 'Abstand'], al: ['', '', 'c', 'r', 'r', 'r'] };
@@ -570,21 +708,23 @@ function buildTiles(){
   lr.innerHTML = L.labels ? L.labels.map((t, k) => '<span class="lb ' + L.al[k] + '">' + t + '</span>').join('') : '';
   rows.innerHTML = '';
   R.drivers.forEach(d => {
-    const b = document.createElement('button');
-    b.className = 'rrow'; b.id = 'row' + d.i; b.dataset.plus = d.i;
-    b.setAttribute('aria-label', d.name + ': Runde von Hand zählen');
+    const b = document.createElement('div');
+    b.className = 'rrow rbtn'; b.id = 'row' + d.i; b.dataset.plus = d.i;
+    b.title = d.name + ': antippen = Runde von Hand zählen';
     b.style.gridTemplateColumns = L.cols;
     rows.appendChild(b);
   });
 }
 function badgeHtml(d, pos, leader){
   const now = performance.now();
+  if (d.suspect) return '<button class="badge miss" data-split="' + d.i + '">RUNDE VERPASST? +1</button>';
   if (d.finished) return '<span class="badge fin">IM ZIEL</span>';
-  if (d.pbAt && now - d.pbAt < 3000 && !(R.mode === 'best' && pos === 1)) return '<span class="badge pb">NEUE BESTZEIT</span>';
+  if (d.falseStart && R.t0 && now - R.t0 < 15000) return '<span class="badge fs">FEHLSTART</span>';
+  if (d.pbAt && now - d.pbAt < 3000 && !(byBest(R.mode) && pos === 1)) return '<span class="badge pb">NEUE BESTZEIT</span>';
   if (pos === 1 && hasLead()) return '<span class="badge lead">FÜHRT</span>';
   return '';
 }
-function hasLead(){ return R.mode === 'best' ? R.drivers.some(d => d.best != null) : R.drivers.some(d => d.laps > 0); }
+function hasLead(){ return byBest(R.mode) ? R.drivers.some(d => d.best != null) : R.drivers.some(d => d.laps > 0); }
 function lastTxt(d){ return d.last != null ? fmt(d.last) : '–'; }
 function renderRace(){
   if (!R) return;
@@ -601,7 +741,7 @@ function renderRace(){
     if (n <= 2){
       const gapLine = !isLead && gap ? '<span class="gaptxt num">' + gap + '</span>' : '';
       h += '<div class="who"><span class="nm">' + esc(d.name) + '</span>' + badge + (badge ? '' : gapLine) + '</div>';
-      if (m === 'best'){
+      if (byBest(m)){
         h += '<div class="hugebox"><b class="num time' + (isOB ? '" style="color:var(--purple)' : '') + '">' + fmt(d.best) + '</b><span class="lb">' + (isOB ? 'Schnellste des Rennens' : 'Beste Runde') + '</span></div>';
         h += '<div class="stack"><div><span class="lb">Letzte</span><span class="v num' + (pb ? ' green' : '') + '">' + lastTxt(d) + '</span></div>' +
              '<div><span class="lb">Runden</span><span class="v num">' + d.laps + '</span></div></div>';
@@ -610,7 +750,7 @@ function renderRace(){
         h += '<div class="stack"><div><span class="lb">Letzte</span><span class="v num' + (pb ? ' green' : '') + '">' + lastTxt(d) + '</span></div>' +
              '<div><span class="lb">Beste</span><span class="v num' + (isOB ? ' purple' : '') + '">' + fmt(d.best) + '</span></div></div>';
       }
-    } else if (m === 'best'){
+    } else if (byBest(m)){
       h += '<div class="who"><span class="nm">' + esc(d.name) + '</span>' + badge + '</div>';
       h += '<span class="v num">' + d.laps + '</span>';
       h += '<span class="v num' + (pb ? ' green' : '') + '">' + lastTxt(d) + '</span>';
@@ -625,16 +765,22 @@ function renderRace(){
     }
     if (el._h !== h){ el.innerHTML = h; el._h = h; }
     el.style.order = pos;
-    el.className = 'rrow' + (isLead ? ' lead' : '') + (d.finished ? ' done' : '') + (now - d.flash < 400 ? ' flash' : '');
+    el.className = 'rrow rbtn' + (isLead ? ' lead' : '') + (d.finished ? ' done' : '') + (now - d.flash < 400 ? ' flash' : '');
   });
   renderTop(now);
 }
 function renderTop(now){
   const m = R.mode, el = R.t0 ? now - R.t0 : 0;
   $('rMode').textContent = MODES[m];
+  $('btnPause').style.background = R.paused ? 'var(--accent)' : '';
+  $('btnPause').style.color = R.paused ? '#000' : '';
+  $('rBar').parentNode.style.visibility = m === 'train' ? 'hidden' : '';
   const conn = readerOk ? 'Reader verbunden' : 'Reader getrennt';
   const rk = ranked(), lead = rk[0];
-  if (m === 'laps'){
+  if (m === 'train'){
+    $('rSub').textContent = (R.paused ? 'Pause · ' : 'Freies Fahren · ') + conn;
+    $('rBig').textContent = clockFmt(el).replace(/\.\d$/, '');
+  } else if (m === 'laps'){
     $('rSub').textContent = 'Ziel ' + R.laps + ' Runden · ' + clockFmt(el);
     $('rBig').innerHTML = R.flagT ? '<span class="flag">ZIEL</span>' : 'RUNDE ' + Math.min(R.laps, lead.laps + 1) + ' <span class="of">/ ' + R.laps + '</span>';
     $('rBar').style.width = Math.min(100, lead.laps / R.laps * 100) + '%';
@@ -660,27 +806,33 @@ function snapshot(){
   const rk = ranked(), leader = rk[0];
   return {
     date: new Date().toISOString(), mode: R.mode, laps: R.laps, durMs: R.durMs, bestOverall: R.bestOverall,
+    elapsed: Math.round((R.endT || performance.now()) - R.t0), paused: Math.round(R.pauseTotal || 0),
     newRecord: !!R.newRecord,
     rows: rk.map((d, i) => ({
-      name: d.name, c: d.i, laps: d.laps, best: d.best,
+      name: d.name, c: d.i, laps: d.laps, best: d.best, pid: d.pid || null, falseStart: !!d.falseStart,
+      lapTimes: d.lapTimes.map(Math.round), est: d.est.slice(),
       avg: d.laps ? d.lapTimes.reduce((a, b) => a + b, 0) / d.laps : null,
       total: d.laps && d.passTimes.length ? d.passTimes[d.laps - 1] - R.t0 : null,
       gap: i === 0 ? '' : gapText(d, leader)
     }))
   };
 }
-function modeLine(r){ return MODES[r.mode] + (r.mode === 'laps' ? ' (' + r.laps + ' Runden)' : ' (' + r.durMs / 60000 + ' min)'); }
+function modeLine(r){
+  if (r.mode === 'train') return 'Training (' + clockFmt(r.elapsed || 0).replace(/\.\d$/, '') + ')';
+  return MODES[r.mode] + (r.mode === 'laps' ? ' (' + r.laps + ' Runden)' : ' (' + r.durMs / 60000 + ' min)');
+}
+let curResult = null;
 function dateLine(iso){ const d = new Date(iso); return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; }
 function renderResult(r, fromHist){
-  r = r || snapshot();
+  r = r || snapshot(); curResult = r;
   $('resTitle').textContent = 'Ergebnis · ' + modeLine(r);
   $('resDate').textContent = dateLine(r.date);
   $('resHead').innerHTML = '<tr><th>Pl.</th><th>Fahrer</th><th class="r">Runden</th><th class="r">Beste Runde</th><th class="r">Ø Runde</th><th class="r">' +
-    (r.mode === 'best' ? 'Abstand' : 'Zeit / Abstand') + '</th></tr>';
+    (byBest(r.mode) ? 'Abstand' : 'Zeit / Abstand') + '</th></tr>';
   $('resBody').innerHTML = r.rows.map((d, i) => {
-    const last = i === 0 ? (r.mode === 'best' ? '' : fmt(d.total, 2)) : d.gap;
-    return '<tr class="' + (i === 0 ? 'win' : '') + '"><td>' + (i + 1) + '.</td>' +
-      '<td><span class="dot" style="background:' + COLORS[d.c] + '"></span>' + esc(d.name) + '</td>' +
+    const last = i === 0 ? (byBest(r.mode) ? '' : fmt(d.total, 2)) : d.gap;
+    return '<tr class="clk ' + (i === 0 ? 'win' : '') + '" data-lapsrow="' + i + '"><td>' + (i + 1) + '.</td>' +
+      '<td><span class="dot" style="background:' + COLORS[d.c] + '"></span>' + esc(d.name) + (d.falseStart ? ' <span class="badge fs" style="font-size:10px;vertical-align:2px">FEHLSTART</span>' : '') + '</td>' +
       '<td class="r num">' + d.laps + '</td>' +
       '<td class="r num"' + (d.best === r.bestOverall && d.best != null ? ' style="color:var(--purple)"' : '') + '>' + fmt(d.best) + '</td>' +
       '<td class="r num">' + fmt(d.avg) + '</td><td class="r num">' + last + '</td></tr>';
@@ -690,20 +842,96 @@ function renderResult(r, fromHist){
   $('resBtnsLive').style.display = fromHist ? 'none' : 'flex';
   $('resBtnsHist').style.display = fromHist ? 'flex' : 'none';
 }
+function showLaps(i){
+  const d = curResult && curResult.rows[i]; if (!d) return;
+  const L = d.lapTimes || [];
+  $('lapTitle').textContent = 'Runden · ' + d.name;
+  const real = L.filter((x, k) => !(d.est || [])[k]);
+  const avg = real.length ? real.reduce((a, b) => a + b, 0) / real.length : null;
+  const sd = real.length > 1 ? Math.sqrt(real.reduce((a, b) => a + (b - avg) * (b - avg), 0) / (real.length - 1)) : null;
+  $('lapSum').textContent = L.length ? L.length + ' Runden · Beste ' + fmt(d.best) + ' · Ø ' + fmt(avg) + (sd != null ? ' · Streuung ±' + fmt(sd) : '') +
+    ((d.est || []).some(Boolean) ? ' · ~ = nachgetragen (geschätzt)' : '') : 'Keine Rundenzeiten gespeichert.';
+  $('lapList').innerHTML = L.map((x, k) => {
+    const est = (d.est || [])[k];
+    return '<div class="' + (x === d.best && !est ? 'best' : '') + (est ? ' est' : '') + '"><small>Rd ' + (k + 1) + '</small><span>' + (est ? '~' : '') + fmt(x) + '</span></div>';
+  }).join('');
+  $('lapModal').classList.add('on');
+}
 let history = load('carrera.history', { list: [] });
-function saveHistory(r){ history.list.unshift(r); history.list = history.list.slice(0, 50); save('carrera.history', history); }
+let historyOnServer = false;
+async function loadHistory(){
+  try {
+    const h = await api('GET', '/api/history');
+    if (!h.list.length && history.list.length){
+      const m = await api('POST', '/api/history/import', { list: history.list }); history = { list: m.list };
+    } else history = { list: h.list };
+    historyOnServer = true;
+  } catch (e) { historyOnServer = false; }
+}
+function saveHistory(r){
+  history.list.unshift(r); history.list = history.list.slice(0, 200);
+  save('carrera.history', { list: history.list.slice(0, 50) });
+  api('POST', '/api/history', r).catch(() => {});
+}
 function renderHistory(){
   const L = history.list;
   $('histList').innerHTML = L.length ? L.map((r, k) => {
     const w = r.rows[0] || {};
-    const what = r.mode === 'best' ? fmt(w.best) : (w.laps + ' Rd');
+    const what = byBest(r.mode) ? fmt(w.best) : (w.laps + ' Rd');
     return '<button class="hitem" data-hist="' + k + '"><span class="when">' + dateLine(r.date) + '</span>' +
       '<span class="win"><span class="dot" style="background:' + COLORS[w.c || 0] + '"></span>' + esc(w.name || '–') +
       ' <span class="num" style="color:var(--mute);font-weight:600"> ' + what + ' · ' + r.rows.length + ' Fahrer</span></span>' +
       '<span class="m">' + MODES[r.mode] + '</span></button>';
   }).join('') : '<div style="color:var(--mute);padding:12px">Noch keine Rennen gespeichert.</div>';
+  const local = /^(localhost|127\.)/.test(location.hostname);
+  $('histHint').textContent = !historyOnServer ? 'nur in diesem Browser gespeichert' : (local ? 'Vom Handy/PC: http://192.168.0.50:8789/race' : '');
+  $('btnCsv').style.display = historyOnServer && !local ? 'flex' : 'none';
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* =========================================================
+   Fahrerprofile (auf dem Pi gespeichert)
+   ========================================================= */
+let profiles = load('carrera.profiles', { list: [] });
+let pickIdx = -1;
+async function loadProfiles(){
+  try { const p = await api('GET', '/api/profiles'); if (p.list.length || !profiles.list.length) profiles = { list: p.list }; else saveProfiles(); }
+  catch (e) {}
+  renderSetup();
+}
+function saveProfiles(){
+  save('carrera.profiles', profiles);
+  api('PUT', '/api/profiles', profiles).catch(() => {});
+}
+const prof = id => profiles.list.find(p => p.id === id);
+function updateProfiles(){
+  let changed = false;
+  R.drivers.forEach(d => {
+    const p = d.pid && prof(d.pid); if (!p) return;
+    p.races = (p.races || 0) + 1; p.laps = (p.laps || 0) + d.laps; p.lastUsed = Date.now();
+    if (d.best != null && (p.best == null || d.best < p.best)){ p.best = d.best; p.bestDate = new Date().toISOString(); }
+    changed = true;
+  });
+  if (changed) saveProfiles();
+}
+function openPicker(i){
+  pickIdx = i;
+  $('pickTitle').textContent = 'Fahrer für Platz ' + (i + 1) + ' wählen';
+  const used = S.drivers.slice(0, S.count).map(d => d.pid);
+  const L = profiles.list.slice().sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
+  $('pickList').innerHTML = L.length ? L.map(p =>
+    '<div class="pitem"><button class="pick" data-pick="' + p.id + '"' + (used.includes(p.id) && S.drivers[i].pid !== p.id ? ' style="opacity:.45"' : '') + '>' + esc(p.name) +
+      '<small class="num">' + (p.best != null ? 'Bestzeit ' + fmt(p.best) + ' · ' : '') + (p.races || 0) + ' Rennen</small></button>' +
+      '<button class="sm" data-pren="' + p.id + '">Umbenennen</button><button class="sm" data-pdel="' + p.id + '">Löschen</button></div>').join('')
+    : '<div style="color:var(--mute);padding:8px">Noch keine Fahrer angelegt.</div>';
+  $('pickModal').classList.add('on');
+}
+function assign(i, p){
+  S.drivers.forEach((d, k) => { if (p && k !== i && k < S.count && d.pid === p.id){ d.pid = null; d.name = 'Fahrer ' + (k + 1); } });
+  S.drivers[i].pid = p ? p.id : null;
+  if (p){ S.drivers[i].name = p.name; p.lastUsed = Date.now(); saveProfiles(); }
+  save('carrera.settings', S); renderSetup();
+}
 
 /* =========================================================
    Einstellungen
@@ -728,6 +956,8 @@ function renderSetup(){
   $('vCount').textContent = S.count;
   $('vTarget').textContent = STEPS.target.txt(STEPS.target.get());
   $('lblTarget').textContent = S.mode === 'laps' ? 'Runden' : 'Renndauer';
+  $('rowTarget').style.visibility = S.mode === 'train' ? 'hidden' : '';
+  [...$('segFs').children].forEach(b => b.classList.toggle('sel', b.dataset.fs === S.falseStart));
   $('vMinLap').textContent = STEPS.minLap.txt(S.minLap);
   $('vCountdown').textContent = S.countdown + ' s';
   [...$('segMode').children].forEach(b => b.classList.toggle('sel', b.dataset.mode === S.mode));
@@ -735,7 +965,8 @@ function renderSetup(){
   $('drivers').innerHTML = S.drivers.map((d, i) =>
     '<div class="drv' + (i >= S.count ? ' off' : '') + '">' +
       '<div class="sw" style="background:' + COLORS[i] + '"></div>' +
-      '<button class="name" data-name="' + i + '">' + esc(d.name || ('Fahrer ' + (i + 1))) + '</button>' +
+      '<button class="name" data-name="' + i + '">' + esc(d.name || ('Fahrer ' + (i + 1))) +
+        (d.pid && prof(d.pid) && prof(d.pid).best != null ? ' <span class="num" style="color:var(--mute);font-weight:600;font-size:15px">· ' + fmt(prof(d.pid).best) + '</span>' : '') + '</button>' +
       '<button class="chip' + (learnIdx === i ? ' learn' : '') + '" data-learn="' + i + '">' +
         (learnIdx === i ? 'Auto durchfahren…' : d.chip ? 'Chip ' + esc(d.chip) : 'Chip anlernen') + '</button>' +
     '</div>').join('');
@@ -750,6 +981,7 @@ function renderTech(){
 }
 
 function show(id){
+  document.querySelectorAll('.modal.on').forEach(m => { if (m.id !== 'kbModal') m.classList.remove('on'); });
   ['sSetup','sRace','sResult','sHist'].forEach(s => $(s).classList.toggle('on', s === id));
   document.body.classList.toggle('racing', id === 'sRace');
 }
@@ -785,23 +1017,45 @@ function kbPress(k){
    Events
    ========================================================= */
 document.addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button') || e.target.closest('[data-plus],[data-lapsrow]'); if (!b) return;
   const ds = b.dataset;
+  if (ds.close){ $(ds.close).classList.remove('on'); return; }
+  if (ds.split != null){ e.stopPropagation(); if (R && R.state === 'run') splitLap(+ds.split); return; }
+  if (ds.lapsrow != null){ showLaps(+ds.lapsrow); return; }
+  if (ds.fs){ S.falseStart = ds.fs; save('carrera.settings', S); renderSetup(); return; }
+  if (ds.pick){ const p = prof(ds.pick); $('pickModal').classList.remove('on'); if (p) assign(pickIdx, p); return; }
+  if (ds.pren){ const p = prof(ds.pren); if (p) openKb('Fahrer umbenennen', p.name, v => { if (v){ p.name = v; S.drivers.forEach(d => { if (d.pid === p.id) d.name = v; }); saveProfiles(); save('carrera.settings', S); openPicker(pickIdx); renderSetup(); } }); return; }
+  if (ds.pdel){
+    if (b.dataset.sure){ profiles.list = profiles.list.filter(p => p.id !== ds.pdel); S.drivers.forEach((d, k) => { if (d.pid === ds.pdel){ d.pid = null; d.name = 'Fahrer ' + (k + 1); } }); saveProfiles(); save('carrera.settings', S); openPicker(pickIdx); renderSetup(); }
+    else { b.dataset.sure = '1'; b.textContent = 'Sicher?'; setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = 'Löschen'; } }, 3000); }
+    return;
+  }
   if (ds.step) stepBy(ds.step, +ds.d);
   else if (ds.mode){ S.mode = ds.mode; save('carrera.settings', S); renderSetup(); }
   else if (ds.start){ S.startBefore = ds.start === 'before'; save('carrera.settings', S); renderSetup(); }
   else if (ds.peak){ S.peak = ds.peak === '1'; save('carrera.settings', S); renderTech(); }
-  else if (ds.name != null){ const i = +ds.name; openKb('Name Fahrer ' + (i + 1), /^Fahrer \d$/.test(S.drivers[i].name) ? '' : S.drivers[i].name, v => { S.drivers[i].name = v || ('Fahrer ' + (i + 1)); save('carrera.settings', S); renderSetup(); }); }
+  else if (ds.name != null){ const i = +ds.name; if (i < S.count) openPicker(i); }
   else if (ds.learn != null){ const i = +ds.learn; if (i < S.count){ learnIdx = learnIdx === i ? -1 : i; renderSetup(); } }
   else if (ds.plus != null){ if (R && R.state === 'run') registerPass(+ds.plus, performance.now(), true); }
   else if (ds.hist != null){ const r = history.list[+ds.hist]; if (r){ renderResult(r, true); show('sResult'); } }
   else if (ds.k != null) kbPress(ds.k);
 });
+$('btnPickNew').onclick = () => {
+  $('pickModal').classList.remove('on');
+  openKb('Neuer Fahrer', '', v => { if (!v) return; const p = { id: 'p' + Date.now().toString(36), name: v, races: 0, laps: 0, best: null, lastUsed: Date.now() }; profiles.list.push(p); assign(pickIdx, p); });
+};
+$('btnPickGuest').onclick = () => {
+  $('pickModal').classList.remove('on'); const i = pickIdx;
+  openKb('Name (Gast)', '', v => { S.drivers[i].pid = null; S.drivers[i].name = v || ('Fahrer ' + (i + 1)); save('carrera.settings', S); renderSetup(); });
+};
+$('btnPause').onclick = togglePause;
+$('pauseOv').onclick = togglePause;
 $('btnStart').onclick = () => { learnIdx = -1; beep(1, 0.01, 0); startRace(); };
 $('btnAgain').onclick = () => { if (lastRaceCfg){ Object.assign(S, JSON.parse(JSON.stringify(lastRaceCfg))); } startRace(); };
 $('btnSetup').onclick = () => { R = null; renderSetup(); show('sSetup'); };
 $('btnFinish').onclick = () => {
   if (!R) return;
+  if (R.mode === 'train' && R.state === 'run'){ if (R.paused) togglePause(); R.drivers.forEach(d => d.finished = true); endRace(); return; }
   if (R.state === 'run' && !R.flagT){ R.flagT = performance.now(); toast('Zielflagge – nächste Durchfahrt zählt als Ziel'); renderRace(); }
   else { R.drivers.forEach(d => d.finished = true); endRace(); }
 };
@@ -814,12 +1068,12 @@ $('btnFinish').onclick = () => {
   });
   ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => { if (t){ stop(); toast('Zum Abbrechen gedrückt halten'); } }));
 })();
-$('btnHist').onclick = () => { renderHistory(); show('sHist'); };
+$('btnHist').onclick = async () => { renderHistory(); show('sHist'); await loadHistory(); renderHistory(); };
 $('btnHistClose').onclick = () => { renderSetup(); show('sSetup'); };
 $('btnHistBack').onclick = () => { renderHistory(); show('sHist'); };
 $('btnHistClear').onclick = () => {
   const b = $('btnHistClear');
-  if (b.dataset.sure){ history = { list: [] }; save('carrera.history', history); renderHistory(); delete b.dataset.sure; b.textContent = 'Verlauf löschen'; }
+  if (b.dataset.sure){ history = { list: [] }; save('carrera.history', history); api('DELETE', '/api/history').catch(() => {}); renderHistory(); delete b.dataset.sure; b.textContent = 'Verlauf löschen'; }
   else { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Verlauf löschen'; }, 3000); }
 };
 $('btnTech').onclick = () => { renderTech(); $('techModal').classList.add('on'); };
@@ -830,6 +1084,41 @@ $('btnReaderWeb').onclick = () => {
   $('webModal').classList.add('on');
 };
 $('btnWebClose').onclick = () => { $('webModal').classList.remove('on'); $('webFrame').src = 'about:blank'; };
+async function runNetcheck(){
+  $('netList').innerHTML = '<div style="color:var(--mute)">Prüfe…</div>';
+  $('netModal').classList.add('on');
+  try {
+    const r = await api('GET', '/api/netcheck');
+    $('netList').innerHTML = r.checks.map(c => '<div class="chk"><span class="st ' + (c.ok === true ? 'ok' : c.ok === false ? 'bad' : 'na') + '"></span><b>' + esc(c.name) + '</b><div>' + esc(c.text) +
+      (c.hint && c.ok !== true ? '<div class="h">' + esc(c.hint) + '</div>' : '') + '</div></div>').join('');
+  } catch (e) { $('netList').innerHTML = '<div style="color:var(--bad)">Prüfung nicht möglich: ' + esc(e.message) + '</div>'; }
+}
+$('btnNet').onclick = runNetcheck;
+$('btnNetAgain').onclick = runNetcheck;
+function verLine(v){ return v && v.short ? '<b class="num">' + esc(v.short) + '</b> ' + esc(v.message || '') + (v.date ? ' <span style="color:var(--mute)">(' + new Date(v.date).toLocaleDateString('de-DE') + ')</span>' : '') : 'unbekannt'; }
+$('btnUpd').onclick = async () => {
+  $('btnUpdGo').style.display = 'none'; $('updModal').classList.add('on');
+  $('updInfo').innerHTML = 'Installiert: …';
+  try { const v = await api('GET', '/api/version'); $('updInfo').innerHTML = 'Installiert: ' + verLine(v); } catch (e) { $('updInfo').textContent = 'Version unbekannt'; }
+};
+$('btnUpdCheck').onclick = async () => {
+  $('btnUpdCheck').disabled = true;
+  try {
+    const r = await api('GET', '/api/update/check');
+    $('updInfo').innerHTML = 'Installiert: ' + verLine(r.installed.sha ? r.installed : { short: 'Image' }) + '<br>Neueste: ' + verLine(r.latest) +
+      (r.upToDate ? '<br><b style="color:var(--good)">Alles aktuell.</b>' : '');
+    $('btnUpdGo').style.display = r.upToDate ? 'none' : '';
+  } catch (e) { $('updInfo').innerHTML += '<br><span style="color:var(--bad)">' + esc(e.message) + '</span>'; }
+  $('btnUpdCheck').disabled = false;
+};
+$('btnUpdGo').onclick = async () => {
+  $('btnUpdGo').disabled = true; $('updInfo').innerHTML += '<br>Lade und installiere…';
+  try {
+    await api('POST', '/api/update');
+    $('updInfo').innerHTML += '<br><b>Installiert. Startet neu…</b>';
+    setTimeout(function wait(){ fetch('/api/version').then(r => r.ok ? location.reload() : setTimeout(wait, 1500)).catch(() => setTimeout(wait, 1500)); }, 4000);
+  } catch (e) { $('updInfo').innerHTML += '<br><span style="color:var(--bad)">' + esc(e.message) + '</span>'; $('btnUpdGo').disabled = false; }
+};
 $('btnTechClose').onclick = () => $('techModal').classList.remove('on');
 $('btnConnect').onclick = () => { sendConnect(); toast('Verbinde Reader (' + (S.ip || '?') + ', ' + S.poll + ' ms)…'); };
 $('btnIp').onclick = () => openKb('Reader-IP', S.ip, v => { if (v) S.ip = v; save('carrera.settings', S); renderTech(); }, true);
@@ -841,12 +1130,15 @@ document.addEventListener('keydown', e => {
     else if (e.key.length === 1){ kbShift = false; kbPress(e.key); }
     e.preventDefault(); return;
   }
+  if ((e.key === 'p' || e.key === ' ') && R && R.state === 'run'){ togglePause(); e.preventDefault(); return; }
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= 4 && R && R.state === 'run' && R.drivers[n - 1]) registerPass(n - 1, performance.now(), true);
 });
 
 renderSetup();
 wsConnect();
+loadProfiles();
+loadHistory();
 </script>
 </body>
 </html>

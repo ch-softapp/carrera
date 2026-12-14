@@ -56,13 +56,41 @@ Ein **Antippen der Fahrerzeile** oder die Tasten **1–4** zählen eine Runde vo
 - Lila zeigt die schnellste Runde des Rennens, grün eine neue persönliche Bestzeit.
 - Oben rechts sind die Zielflagge und Abbrechen. Abbrechen funktioniert nur, wenn man den Knopf gedrückt hält.
 
+## Modi
+
+- **Training:** Freies Fahren ohne Ende, sortiert nach Bestzeit. Mit der Zielflagge beendest du es.
+- **Feste Runden**, **Meiste Runden** (Zeitrennen), **Schnellste Runde** (Zeitrennen).
+
+## Pause / Gelbe Flagge
+
+Mit dem Pause-Knopf oben (oder der Taste P) bleiben Uhr und Rundenzeiten stehen. Durchfahrten zählen dann nicht. Zum Weiterfahren aufs Display tippen.
+
+## Verpasste Runden
+
+Ist eine Runde etwa doppelt so lang wie sonst, erscheint „RUNDE VERPASST? +1“. Antippen teilt die lange Runde in zwei geschätzte Runden. In der Rundenliste sind sie mit ~ markiert und zählen nicht als Bestzeit.
+
+## Fehlstart
+
+Unter *Fehlstart*: **aus**, **markieren** (Plakette im Rennen und im Ergebnis) oder **Neustart** (Countdown beginnt neu). Ein Fehlstart wird erkannt, wenn ein Auto während des Countdowns durch die Antenne fährt. Autos, die nur unter der Antenne stehen, lösen nichts aus.
+
+## Fahrer
+
+Den Namen eines Platzes antippen: einen gespeicherten Fahrer wählen, einen neuen anlegen oder als Gast fahren. Fahrer behalten ihre Bestzeit und die Zahl ihrer Rennen. Die Chips gehören zum Platz (zum Auto), nicht zum Fahrer.
+
 ## Letzte Rennen
 
-Auf dem Startbildschirm unter **Letzte Rennen**. Gespeichert werden die letzten 50 Rennen auf dem Pi (im Browser-Profil des Kiosks). Antippen öffnet die Ergebnistabelle.
+Auf dem Startbildschirm unter **Letzte Rennen**. Die Rennen liegen auf dem Pi in `/opt/carrera/data` (die letzten 200). Antippen öffnet die Ergebnistabelle, und ein Antippen eines Fahrers dort zeigt alle seine Runden.
+
+Vom Handy oder PC im selben Netz: `http://192.168.0.50:8789/race`. Dort gibt es auch den CSV-Export für Excel (`/api/history.csv`).
 
 ## Sendeleistung des Readers
 
 Unter **Technik → Reader-Einstellungen (Leistung)** öffnet sich die Weboberfläche des DTE804. Dort stellst du die Sendeleistung ein.
+
+## Technik
+
+- **Netzwerk prüfen:** Prüft LAN-Kabel, IP-Adresse, ob der Reader antwortet und ob Internet da ist. Bei Fehlern steht ein Hinweis dabei.
+- **Software-Update:** Holt die neueste Version von GitHub (`ch-softapp/carrera`, Branch `main`) und startet neu. Das braucht Internet, z. B. über WLAN. Einstellungen, Fahrer und Rennen bleiben erhalten.
 
 ## Zeitmessung
 
