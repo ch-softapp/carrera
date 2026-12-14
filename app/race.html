@@ -5,19 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Carrera Zeitnahme</title>
 <style>
+  @font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+  @font-face{font-family:"Barlow Condensed";font-weight:800;src:url(/fonts/barlow-condensed-latin-800-normal.woff2) format("woff2")}
+  @font-face{font-family:"Inter";font-weight:500;src:url(/fonts/inter-latin-500-normal.woff2) format("woff2")}
+  @font-face{font-family:"Inter";font-weight:600;src:url(/fonts/inter-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:"Inter";font-weight:700;src:url(/fonts/inter-latin-700-normal.woff2) format("woff2")}
+  @font-face{font-family:"Inter";font-weight:800;src:url(/fonts/inter-latin-800-normal.woff2) format("woff2")}
   :root{
-    --bg:#0e1116; --panel:#171b22; --panel2:#1f242d; --line:#2b313c;
-    --text:#e9edf2; --mute:#8a94a3; --accent:#ffcc00; --good:#2ecc71; --bad:#e74c3c; --purple:#b46cff;
-    --d0:#e53935; --d1:#1e88e5; --d2:#43a047; --d3:#fb8c00;
+    --bg:#0B0E13; --panel:#151A22; --panel2:#1A2029; --line:#2A313D;
+    --text:#F2F4F7; --mute:#9AA4B2; --accent:#FFC83D; --good:#35D07F; --bad:#E74C3C; --purple:#C9A0FF;
+    --orange:#FF9F1C; --leadbg:#2A2410;
+    --d0:#F0453A; --d1:#3B8CFF; --d2:#2FBF71; --d3:#FF9F1C;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none}
   html,body{margin:0; height:100%; background:var(--bg); color:var(--text);
-    font-family:"DejaVu Sans","Segoe UI",Roboto,Arial,sans-serif; overflow:hidden}
+    font-family:Inter,"DejaVu Sans",Arial,sans-serif; overflow:hidden}
   body{display:flex; flex-direction:column}
   button{font:inherit; color:inherit; background:var(--panel2); border:1px solid var(--line);
     border-radius:10px; padding:8px 12px; cursor:pointer; touch-action:manipulation}
   button:active{transform:scale(.97); filter:brightness(1.2)}
-  .num{font-variant-numeric:tabular-nums; font-family:"DejaVu Sans Mono",Consolas,monospace}
+  .num{font-variant-numeric:tabular-nums; font-family:"Barlow Condensed","DejaVu Sans Condensed",sans-serif}
+  body.racing header{display:none}
+  .ico{display:inline-flex; align-items:center; gap:8px}
+  .ico svg{flex:none}
   .screen{display:none; flex:1; min-height:0; flex-direction:column; padding:8px; gap:8px}
   .screen.on{display:flex}
 
@@ -55,41 +66,64 @@
   #recordLine{font-size:13px; color:var(--mute)}
 
   /* Rennen */
-  .racebar{display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:4px 12px}
-  .racebar .mode{font-size:14px; color:var(--mute); min-width:150px}
-  .racebar .clock{flex:1; text-align:center; font-size:38px; font-weight:800}
-  .racebar .info{font-size:18px; min-width:150px; text-align:right; font-weight:700}
-  .flag{background:repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0/16px 16px; color:#000; padding:2px 8px; border-radius:6px}
-  .grid{flex:1; display:grid; gap:8px; min-height:0}
-  .grid.n1{grid-template-columns:1fr}
-  .grid.n2{grid-template-columns:1fr 1fr}
-  .grid.n3,.grid.n4{grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr}
-  .tile{position:relative; background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden;
-    display:grid; grid-template-columns:auto 1fr auto; grid-template-rows:auto 1fr auto; padding:6px 10px 6px 18px; transition:background .25s}
-  .tile .stripe{position:absolute; left:0; top:0; bottom:0; width:10px}
-  .tile .pos{grid-row:1/3; font-size:44px; font-weight:900; margin-right:10px; align-self:center; color:var(--mute)}
-  .tile .pos.p1{color:var(--accent)}
-  .tile .nm{font-size:20px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; align-self:end}
-  .tile .laps{grid-row:1/3; grid-column:3; text-align:right; align-self:center}
-  .tile .laps b{font-size:52px; line-height:1; display:block}
-  .tile .laps small{font-size:12px; color:var(--mute)}
-  .tile .last{font-size:30px; font-weight:800; align-self:center}
-  .tile .foot{grid-column:1/4; display:flex; gap:14px; font-size:14px; color:var(--mute); align-items:center}
-  .tile .foot .bst{color:var(--text)}
-  .tile .foot .sp{flex:1}
-  .tile .plus{padding:2px 10px; font-size:14px}
-  .tile.flash{background:#24303d}
-  .tile.pb .last{color:var(--good)}
-  .tile.ob .last{color:var(--purple)}
-  .tile.done{outline:3px solid #fff}
-  .grid.n1 .tile .last{font-size:64px} .grid.n1 .tile .laps b{font-size:96px}
-  .grid.n2 .tile{grid-template-columns:auto 1fr; grid-template-rows:auto auto 1fr auto}
-  .grid.n2 .tile .pos{grid-row:1} .grid.n2 .tile .laps{grid-row:2; grid-column:1/3; text-align:center}
-  .grid.n2 .tile .last{grid-column:1/3; text-align:center; font-size:40px}
-  .grid.n2 .tile .laps b{font-size:80px}
-  .grid.n2 .tile .foot{grid-column:1/3}
-  .racectl{display:flex; gap:8px}
-  .racectl button{flex:1; padding:8px; font-size:15px}
+  .rtop{height:60px; flex:none; display:flex; align-items:center; gap:12px; padding:0 6px 0 14px; background:var(--panel); border-radius:12px}
+  .rtop .side{width:190px; display:flex; flex-direction:column; gap:2px}
+  .rtop .mode{font-size:15px; font-weight:700; letter-spacing:.04em; text-transform:uppercase}
+  .rtop .sub{font-size:12px; color:var(--mute); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rtop .mid{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0}
+  .rtop .big{font-size:40px; font-weight:700; line-height:1; white-space:nowrap}
+  .rtop .big .of{color:var(--mute)}
+  .bar{width:220px; height:5px; border-radius:3px; background:#262D38; overflow:hidden}
+  .bar i{display:block; height:100%; width:0; background:var(--accent); border-radius:3px}
+  .rtop .btns{width:190px; display:flex; justify-content:flex-end; gap:6px}
+  .ib{width:48px; height:48px; padding:0; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden}
+  .ib .hold{position:absolute; left:0; bottom:0; height:4px; width:0; background:var(--bad)}
+  .ib.holding .hold{width:100%; transition:width .9s linear}
+  .flag{background:repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0/14px 14px; color:#000; padding:0 10px; border-radius:6px; font-weight:800}
+  .lblrow, .rrow{display:grid; gap:12px; padding-right:16px; align-items:center}
+  .lblrow{height:14px; flex:none}
+  .lb{font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--mute)}
+  .lb.r{text-align:right} .lb.c{text-align:center}
+  #rows{flex:1; min-height:0; display:flex; flex-direction:column; gap:6px}
+  .rrow{flex:1; min-height:0; width:100%; background:var(--panel); border:2px solid var(--panel); border-radius:12px; padding:0 16px 0 0; text-align:left; overflow:hidden; transition:background .3s}
+  .rrow.lead{background:var(--leadbg); border-color:var(--accent)}
+  .rrow.flash{background:#24303d}
+  .rrow.done{border-color:#fff}
+  .rrow .pos{align-self:stretch; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff}
+  .rrow .who{display:flex; flex-direction:column; gap:5px; min-width:0}
+  .rrow .nm{font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .badge{align-self:flex-start; font-size:12px; font-weight:800; letter-spacing:.06em; padding:3px 8px; border-radius:6px; font-family:Inter,sans-serif}
+  .badge.lead{background:var(--accent); color:#1A1400}
+  .badge.pb{background:var(--good); color:#062612}
+  .badge.fin{background:#fff; color:#000}
+  .gaptxt{font-weight:700; color:var(--orange)}
+  .v{text-align:right; font-weight:600}
+  .v.c{text-align:center}
+  .v.purple{color:var(--purple)} .v.green{color:var(--good)} .v.mute{color:var(--mute)} .v.orange{color:var(--orange)}
+  .main{display:flex; flex-direction:column; align-items:flex-end; gap:2px}
+  .main b{font-weight:800; line-height:1}
+  .main small{font-size:11px; font-weight:700; letter-spacing:.06em; color:var(--purple); font-family:Inter,sans-serif}
+  .main small.g{font-size:18px; color:var(--mute); letter-spacing:0; font-family:"Barlow Condensed",sans-serif; font-weight:600}
+  /* Größen je Fahrerzahl */
+  .n4 .pos{font-size:44px} .n4 .nm{font-size:26px} .n4 .v{font-size:30px}
+  .n3 .pos{font-size:56px} .n3 .nm{font-size:30px} .n3 .v{font-size:30px}
+  .n4 .rrow.lead .pos{font-size:52px}
+  .n3 .bigv, .n4 .bigv{font-size:46px} .n3 .v.huge{font-size:76px; font-weight:800; line-height:1}
+  .n4 .v.huge{font-size:56px; font-weight:800; line-height:1}
+  .rrow.lead .main b{font-size:54px}
+  /* 1–2 Fahrer: hohe Zeilen */
+  .n1 .rrow, .n2 .rrow{border-radius:14px; padding-right:18px}
+  .n1 .pos, .n2 .pos{font-size:84px}
+  .n1 .nm, .n2 .nm{font-size:38px}
+  .n1 .badge, .n2 .badge{font-size:14px; padding:4px 10px}
+  .n1 .gaptxt, .n2 .gaptxt{font-size:30px}
+  .hugebox{display:flex; flex-direction:column; align-items:center}
+  .hugebox b{font-size:110px; font-weight:800; line-height:.9}
+  .n1 .hugebox b{font-size:150px}
+  .hugebox b.time{font-size:80px}
+  .stack{display:flex; flex-direction:column; gap:14px}
+  .stack div{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+  .stack .v{font-size:34px; font-weight:700}
 
   /* Countdown */
   #cd{position:fixed; inset:0; background:rgba(0,0,0,.88); display:none; flex-direction:column; align-items:center; justify-content:center; gap:24px; z-index:20}
@@ -108,6 +142,10 @@
   tr.win td{font-weight:800; color:var(--accent)}
   .resbtns{display:flex; gap:8px}
   .resbtns button{flex:1; padding:14px; font-size:20px; font-weight:800}
+  .hitem{display:grid; grid-template-columns:150px minmax(0,1fr) 170px; gap:12px; align-items:center; text-align:left; padding:10px 12px; font-size:16px}
+  .hitem .when{color:var(--mute); font-size:14px}
+  .hitem .win{font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .hitem .m{text-align:right; color:var(--mute); font-size:14px}
   #btnAgain{background:var(--good); color:#04210f; border:none}
 
   /* Modals */
@@ -128,7 +166,7 @@
 <body>
 
 <header>
-  <span class="title">🏁 Carrera Zeitnahme</span>
+  <span class="title">Carrera Zeitnahme</span>
   <span><span id="dot" class="dot"></span><span id="conn">Verbinde…</span></span>
   <span class="sp"></span>
   <span id="lastRead"></span>
@@ -165,7 +203,8 @@
         </div></div>
       <div style="flex:1"></div>
       <div class="startbar">
-        <button id="btnTech">⚙ Technik</button>
+        <button id="btnTech">Technik</button>
+        <button id="btnHist">Letzte Rennen</button>
         <button id="btnStart">START</button>
       </div>
     </div>
@@ -173,29 +212,45 @@
 </section>
 
 <!-- ============ RENNEN ============ -->
-<section id="sRace" class="screen">
-  <div class="racebar">
-    <span class="mode" id="rMode"></span>
-    <span class="clock num" id="rClock">0:00.0</span>
-    <span class="info" id="rInfo"></span>
+<section id="sRace" class="screen" style="gap:6px">
+  <div class="rtop">
+    <div class="side"><span class="mode" id="rMode"></span><span class="sub" id="rSub"></span></div>
+    <div class="mid"><span class="big num" id="rBig">0:00</span><div class="bar"><i id="rBar"></i></div></div>
+    <div class="btns">
+      <button class="ib" id="btnFinish" aria-label="Zielflagge"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></svg></button>
+      <button class="ib" id="btnAbort" aria-label="Rennen abbrechen (gedrückt halten)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="hold"></span></button>
+    </div>
   </div>
-  <div class="grid" id="tiles"></div>
-  <div class="racectl">
-    <button id="btnFinish">🏁 Rennen beenden</button>
-    <button id="btnAbort">✕ Abbrechen</button>
-  </div>
+  <div class="lblrow" id="rLabels"></div>
+  <div id="rows"></div>
 </section>
 
 <!-- ============ ERGEBNIS ============ -->
 <section id="sResult" class="screen">
   <div class="card" style="flex:1; overflow:auto">
     <h3 id="resTitle">Ergebnis</h3>
+    <div id="resDate" style="font-size:13px;color:var(--mute)"></div>
     <table><thead id="resHead"></thead><tbody id="resBody"></tbody></table>
     <div id="resNote" style="color:var(--mute);font-size:14px"></div>
   </div>
+  <div class="resbtns" id="resBtnsLive">
+    <button id="btnSetup">Einstellungen</button>
+    <button id="btnAgain">Rennen wiederholen</button>
+  </div>
+  <div class="resbtns" id="resBtnsHist" style="display:none">
+    <button id="btnHistBack">Zurück zur Liste</button>
+  </div>
+</section>
+
+<!-- ============ LETZTE RENNEN ============ -->
+<section id="sHist" class="screen">
+  <div class="card" style="flex:1; overflow:auto">
+    <h3>Letzte Rennen</h3>
+    <div id="histList" style="display:flex;flex-direction:column;gap:6px"></div>
+  </div>
   <div class="resbtns">
-    <button id="btnSetup">⚙ Einstellungen</button>
-    <button id="btnAgain">↻ Rennen wiederholen</button>
+    <button id="btnHistClear" style="flex:0 0 220px">Verlauf löschen</button>
+    <button id="btnHistClose">Zurück</button>
   </div>
 </section>
 
@@ -222,8 +277,15 @@
   <div id="reads" class="num"></div>
   <div class="row">
     <button id="btnConnect" style="flex:1">Reader verbinden</button>
+    <button id="btnReaderWeb" style="flex:1">Reader-Einstellungen (Leistung)</button>
     <button id="btnTechClose" style="flex:1; background:var(--accent); color:#000; font-weight:700">Fertig</button>
   </div>
+</div></div>
+
+<!-- Weboberfläche des Readers (Sendeleistung usw.) -->
+<div class="modal" id="webModal" style="padding:6px"><div class="box" style="width:100%;height:100%;max-height:none;padding:6px">
+  <div class="row"><span class="lbl" id="webTitle">Reader-Weboberfläche</span><button id="btnWebClose" style="background:var(--accent);color:#000;font-weight:700;min-width:120px">Schließen</button></div>
+  <iframe id="webFrame" title="Reader-Weboberfläche" style="flex:1;border:0;border-radius:8px;background:#fff"></iframe>
 </div></div>
 
 <div id="toast"></div>
@@ -430,7 +492,7 @@ function registerPass(idx, t, manual){
   if (dt < R.minLapMs){ if (manual) toast('Zu kurz nach letzter Durchfahrt'); return; }
   d.laps++; d.lapTimes.push(dt); d.passTimes.push(t); d.lastPass = t; d.last = dt;
   d.cls = '';
-  if (d.best == null || dt < d.best){ d.best = dt; d.cls = 'pb'; }
+  if (d.best == null || dt < d.best){ if (d.best != null) d.pbAt = performance.now(); d.best = dt; d.cls = 'pb'; }
   if (R.bestOverall == null || dt < R.bestOverall){ R.bestOverall = dt; d.cls = 'ob'; }
   d.flash = performance.now();
   beep(d.cls === 'ob' ? 1600 : d.cls === 'pb' ? 1250 : 1000, 0.08);
@@ -467,7 +529,9 @@ function endRace(){
     save('carrera.record', record); R.newRecord = true;
   }
   beep(600, 0.2); setTimeout(() => beep(800, 0.2), 220); setTimeout(() => beep(1000, 0.4), 440);
-  renderResult(); show('sResult');
+  const snap = snapshot();
+  if (snap.rows.some(x => x.laps > 0)) saveHistory(snap);
+  renderResult(snap, false); show('sResult');
 }
 
 /* Uhr / Zeitende / Sicherheits-Timeout */
@@ -488,69 +552,156 @@ setInterval(() => {
 /* =========================================================
    Darstellung Rennen
    ========================================================= */
+const N = () => R.drivers.length;
+function layout(){
+  const n = N(), m = R.mode;
+  if (n <= 2) return { cols: (n === 1 ? '120px' : '100px') + ' minmax(0,1fr) ' + (m === 'best' ? '210px' : '170px') + ' 200px', labels: '' };
+  if (m === 'best') return { cols: '70px minmax(0,1fr) 90px 110px 190px',
+    labels: ['', 'Fahrer', 'Runden', 'Letzte', 'Beste Runde'], al: ['', '', 'r', 'r', 'r'] };
+  return { cols: '84px minmax(0,1fr) 110px 100px 100px 120px',
+    labels: ['', 'Fahrer', 'Runden', 'Letzte', 'Beste', 'Abstand'], al: ['', '', 'c', 'r', 'r', 'r'] };
+}
 function buildTiles(){
-  const g = $('tiles'); g.className = 'grid n' + R.drivers.length; g.innerHTML = '';
+  const L = layout(), rows = $('rows');
+  $('sRace').className = 'screen on n' + N();
+  const lr = $('rLabels');
+  lr.style.gridTemplateColumns = L.cols;
+  lr.style.display = L.labels ? 'grid' : 'none';
+  lr.innerHTML = L.labels ? L.labels.map((t, k) => '<span class="lb ' + L.al[k] + '">' + t + '</span>').join('') : '';
+  rows.innerHTML = '';
   R.drivers.forEach(d => {
-    const t = document.createElement('div'); t.className = 'tile'; t.id = 'tile' + d.i;
-    t.innerHTML =
-      '<div class="stripe" style="background:' + COLORS[d.i] + '"></div>' +
-      '<div class="pos num">-</div><div class="nm"></div>' +
-      '<div class="laps num"><b>0</b><small></small></div>' +
-      '<div class="last num">–</div>' +
-      '<div class="foot"><span>Beste <span class="bst num">–</span></span><span class="gap num"></span><span class="sp"></span>' +
-      '<button class="plus" data-plus="' + d.i + '">+1 Runde</button></div>';
-    g.appendChild(t);
+    const b = document.createElement('button');
+    b.className = 'rrow'; b.id = 'row' + d.i; b.dataset.plus = d.i;
+    b.setAttribute('aria-label', d.name + ': Runde von Hand zählen');
+    b.style.gridTemplateColumns = L.cols;
+    rows.appendChild(b);
   });
 }
+function badgeHtml(d, pos, leader){
+  const now = performance.now();
+  if (d.finished) return '<span class="badge fin">IM ZIEL</span>';
+  if (d.pbAt && now - d.pbAt < 3000 && !(R.mode === 'best' && pos === 1)) return '<span class="badge pb">NEUE BESTZEIT</span>';
+  if (pos === 1 && hasLead()) return '<span class="badge lead">FÜHRT</span>';
+  return '';
+}
+function hasLead(){ return R.mode === 'best' ? R.drivers.some(d => d.best != null) : R.drivers.some(d => d.laps > 0); }
+function lastTxt(d){ return d.last != null ? fmt(d.last) : '–'; }
 function renderRace(){
   if (!R) return;
-  $('rMode').textContent = MODES[R.mode] + (R.mode === 'laps' ? ' · ' + R.laps : ' · ' + (R.durMs / 60000) + ' min');
-  const rk = ranked(), leader = rk[0];
-  const now = performance.now();
+  const rk = ranked(), leader = rk[0], n = N(), now = performance.now(), m = R.mode;
   R.drivers.forEach(d => {
-    const t = $('tile' + d.i); if (!t) return;
-    const pos = rk.indexOf(d) + 1;
-    const p = t.querySelector('.pos'); p.textContent = pos; p.className = 'pos num' + (pos === 1 ? ' p1' : '');
-    t.querySelector('.nm').textContent = d.name;
-    t.querySelector('.laps b').textContent = d.laps;
-    t.querySelector('.laps small').textContent = R.mode === 'laps' ? '/ ' + R.laps + ' Runden' : 'Runden';
-    t.querySelector('.last').textContent = d.last != null ? fmt(d.last) : (d.lastPass != null ? 'unterwegs' : 'Start…');
-    t.querySelector('.bst').textContent = fmt(d.best);
-    t.querySelector('.gap').textContent = gapText(d, leader);
-    t.className = 'tile ' + d.cls + (d.finished ? ' done' : '') + (now - d.flash < 400 ? ' flash' : '');
+    const el = $('row' + d.i); if (!el) return;
+    const pos = rk.indexOf(d) + 1, isLead = pos === 1 && hasLead();
+    const gap = gapText(d, leader);
+    const isOB = d.best != null && d.best === R.bestOverall;
+    const pb = d.pbAt && now - d.pbAt < 3000;
+    const posBox = '<div class="pos num" style="background:' + COLORS[d.i] + (d.i >= 2 ? ';color:#0B0E13' : '') + '">' + pos + '</div>';
+    const badge = badgeHtml(d, pos, leader);
+    let h = posBox;
+    if (n <= 2){
+      const gapLine = !isLead && gap ? '<span class="gaptxt num">' + gap + '</span>' : '';
+      h += '<div class="who"><span class="nm">' + esc(d.name) + '</span>' + badge + (badge ? '' : gapLine) + '</div>';
+      if (m === 'best'){
+        h += '<div class="hugebox"><b class="num time' + (isOB ? '" style="color:var(--purple)' : '') + '">' + fmt(d.best) + '</b><span class="lb">' + (isOB ? 'Schnellste des Rennens' : 'Beste Runde') + '</span></div>';
+        h += '<div class="stack"><div><span class="lb">Letzte</span><span class="v num' + (pb ? ' green' : '') + '">' + lastTxt(d) + '</span></div>' +
+             '<div><span class="lb">Runden</span><span class="v num">' + d.laps + '</span></div></div>';
+      } else {
+        h += '<div class="hugebox"><b class="num">' + d.laps + '</b><span class="lb">' + (m === 'laps' ? 'von ' + R.laps + ' Runden' : 'Runden') + '</span></div>';
+        h += '<div class="stack"><div><span class="lb">Letzte</span><span class="v num' + (pb ? ' green' : '') + '">' + lastTxt(d) + '</span></div>' +
+             '<div><span class="lb">Beste</span><span class="v num' + (isOB ? ' purple' : '') + '">' + fmt(d.best) + '</span></div></div>';
+      }
+    } else if (m === 'best'){
+      h += '<div class="who"><span class="nm">' + esc(d.name) + '</span>' + badge + '</div>';
+      h += '<span class="v num">' + d.laps + '</span>';
+      h += '<span class="v num' + (pb ? ' green' : '') + '">' + lastTxt(d) + '</span>';
+      h += '<div class="main"><b class="num ' + (isLead ? '' : 'bigv') + '"' + (isOB ? ' style="color:var(--purple)"' : '') + '>' + fmt(d.best) + '</b>' +
+           (isOB ? '<small>SCHNELLSTE DES RENNENS</small>' : (gap ? '<small class="g">' + gap + '</small>' : '')) + '</div>';
+    } else {
+      h += '<div class="who"><span class="nm">' + esc(d.name) + '</span>' + badge + '</div>';
+      h += '<span class="v c huge num">' + d.laps + '</span>';
+      h += '<span class="v num' + (pb ? ' green' : '') + '">' + lastTxt(d) + '</span>';
+      h += '<span class="v num' + (isOB ? ' purple' : '') + '">' + fmt(d.best) + '</span>';
+      h += '<span class="v num ' + (isLead || !gap ? 'mute' : (/Rund|Rd/.test(gap) ? 'orange' : '')) + '">' + (isLead || !gap ? '–' : gap) + '</span>';
+    }
+    if (el._h !== h){ el.innerHTML = h; el._h = h; }
+    el.style.order = pos;
+    el.className = 'rrow' + (isLead ? ' lead' : '') + (d.finished ? ' done' : '') + (now - d.flash < 400 ? ' flash' : '');
   });
-  const lead = leader;
-  if (R.flagT) $('rInfo').innerHTML = '<span class="flag">ZIEL</span>';
-  else if (R.mode === 'laps') $('rInfo').textContent = 'Runde ' + Math.min(R.laps, lead.laps + 1) + '/' + R.laps;
-  else $('rInfo').textContent = 'Führt: ' + lead.name;
+  renderTop(now);
+}
+function renderTop(now){
+  const m = R.mode, el = R.t0 ? now - R.t0 : 0;
+  $('rMode').textContent = MODES[m];
+  const conn = readerOk ? 'Reader verbunden' : 'Reader getrennt';
+  const rk = ranked(), lead = rk[0];
+  if (m === 'laps'){
+    $('rSub').textContent = 'Ziel ' + R.laps + ' Runden · ' + clockFmt(el);
+    $('rBig').innerHTML = R.flagT ? '<span class="flag">ZIEL</span>' : 'RUNDE ' + Math.min(R.laps, lead.laps + 1) + ' <span class="of">/ ' + R.laps + '</span>';
+    $('rBar').style.width = Math.min(100, lead.laps / R.laps * 100) + '%';
+  } else {
+    $('rSub').textContent = (R.durMs / 60000) + ' min · ' + conn;
+    $('rBig').innerHTML = R.flagT ? '<span class="flag">ZIEL</span>' : clockFmt(Math.max(0, R.durMs - el)).replace(/\.\d$/, '');
+    $('rBar').style.width = Math.min(100, el / R.durMs * 100) + '%';
+  }
+  $('rSub').style.color = readerOk ? '' : 'var(--bad)';
 }
 function renderClock(now){
-  const el = now - R.t0;
-  $('rClock').textContent = R.mode === 'laps' || R.flagT ? clockFmt(el) : clockFmt(R.durMs - el);
-  // Flash-Rückstellung
-  R.drivers.forEach(d => { if (d.flash && now - d.flash > 400 && now - d.flash < 500) renderRace(); });
+  renderTop(now);
+  // Flash und Plaketten zurücksetzen
+  R.drivers.forEach(d => {
+    if ((d.flash && now - d.flash > 400 && now - d.flash < 500) || (d.pbAt && now - d.pbAt > 3000 && now - d.pbAt < 3100)) renderRace();
+  });
 }
 
 /* =========================================================
    Ergebnis
    ========================================================= */
-function renderResult(){
+function snapshot(){
   const rk = ranked(), leader = rk[0];
-  $('resTitle').textContent = 'Ergebnis · ' + MODES[R.mode] + (R.mode === 'laps' ? ' (' + R.laps + ' Runden)' : ' (' + R.durMs / 60000 + ' min)');
+  return {
+    date: new Date().toISOString(), mode: R.mode, laps: R.laps, durMs: R.durMs, bestOverall: R.bestOverall,
+    newRecord: !!R.newRecord,
+    rows: rk.map((d, i) => ({
+      name: d.name, c: d.i, laps: d.laps, best: d.best,
+      avg: d.laps ? d.lapTimes.reduce((a, b) => a + b, 0) / d.laps : null,
+      total: d.laps && d.passTimes.length ? d.passTimes[d.laps - 1] - R.t0 : null,
+      gap: i === 0 ? '' : gapText(d, leader)
+    }))
+  };
+}
+function modeLine(r){ return MODES[r.mode] + (r.mode === 'laps' ? ' (' + r.laps + ' Runden)' : ' (' + r.durMs / 60000 + ' min)'); }
+function dateLine(iso){ const d = new Date(iso); return d.toLocaleDateString('de-DE') + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; }
+function renderResult(r, fromHist){
+  r = r || snapshot();
+  $('resTitle').textContent = 'Ergebnis · ' + modeLine(r);
+  $('resDate').textContent = dateLine(r.date);
   $('resHead').innerHTML = '<tr><th>Pl.</th><th>Fahrer</th><th class="r">Runden</th><th class="r">Beste Runde</th><th class="r">Ø Runde</th><th class="r">' +
-    (R.mode === 'best' ? 'Abstand' : 'Zeit / Abstand') + '</th></tr>';
-  $('resBody').innerHTML = rk.map((d, i) => {
-    const avg = d.laps ? d.lapTimes.reduce((a, b) => a + b, 0) / d.laps : null;
-    const total = d.laps && d.passTimes.length ? d.passTimes[d.laps - 1] - R.t0 : null;
-    const last = i === 0 ? (R.mode === 'best' ? '' : fmt(total, 2)) : gapText(d, leader);
+    (r.mode === 'best' ? 'Abstand' : 'Zeit / Abstand') + '</th></tr>';
+  $('resBody').innerHTML = r.rows.map((d, i) => {
+    const last = i === 0 ? (r.mode === 'best' ? '' : fmt(d.total, 2)) : d.gap;
     return '<tr class="' + (i === 0 ? 'win' : '') + '"><td>' + (i + 1) + '.</td>' +
-      '<td><span class="dot" style="background:' + COLORS[d.i] + '"></span>' + esc(d.name) + '</td>' +
+      '<td><span class="dot" style="background:' + COLORS[d.c] + '"></span>' + esc(d.name) + '</td>' +
       '<td class="r num">' + d.laps + '</td>' +
-      '<td class="r num"' + (d.best === R.bestOverall && d.best != null ? ' style="color:var(--purple)"' : '') + '>' + fmt(d.best) + '</td>' +
-      '<td class="r num">' + fmt(avg) + '</td><td class="r num">' + last + '</td></tr>';
+      '<td class="r num"' + (d.best === r.bestOverall && d.best != null ? ' style="color:var(--purple)"' : '') + '>' + fmt(d.best) + '</td>' +
+      '<td class="r num">' + fmt(d.avg) + '</td><td class="r num">' + last + '</td></tr>';
   }).join('');
-  $('resNote').textContent = R.newRecord ? '★ Neuer Bahnrekord: ' + fmt(record.ms) + ' – ' + record.name
-    : (record.ms ? 'Bahnrekord: ' + fmt(record.ms) + ' – ' + record.name : '');
+  $('resNote').textContent = !fromHist && r.newRecord ? 'Neuer Bahnrekord: ' + fmt(record.ms) + ' – ' + record.name
+    : (!fromHist && record.ms ? 'Bahnrekord: ' + fmt(record.ms) + ' – ' + record.name : '');
+  $('resBtnsLive').style.display = fromHist ? 'none' : 'flex';
+  $('resBtnsHist').style.display = fromHist ? 'flex' : 'none';
+}
+let history = load('carrera.history', { list: [] });
+function saveHistory(r){ history.list.unshift(r); history.list = history.list.slice(0, 50); save('carrera.history', history); }
+function renderHistory(){
+  const L = history.list;
+  $('histList').innerHTML = L.length ? L.map((r, k) => {
+    const w = r.rows[0] || {};
+    const what = r.mode === 'best' ? fmt(w.best) : (w.laps + ' Rd');
+    return '<button class="hitem" data-hist="' + k + '"><span class="when">' + dateLine(r.date) + '</span>' +
+      '<span class="win"><span class="dot" style="background:' + COLORS[w.c || 0] + '"></span>' + esc(w.name || '–') +
+      ' <span class="num" style="color:var(--mute);font-weight:600"> ' + what + ' · ' + r.rows.length + ' Fahrer</span></span>' +
+      '<span class="m">' + MODES[r.mode] + '</span></button>';
+  }).join('') : '<div style="color:var(--mute);padding:12px">Noch keine Rennen gespeichert.</div>';
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
@@ -588,7 +739,7 @@ function renderSetup(){
       '<button class="chip' + (learnIdx === i ? ' learn' : '') + '" data-learn="' + i + '">' +
         (learnIdx === i ? 'Auto durchfahren…' : d.chip ? 'Chip ' + esc(d.chip) : 'Chip anlernen') + '</button>' +
     '</div>').join('');
-  $('recordLine').textContent = record.ms ? '★ Bahnrekord ' + fmt(record.ms) + ' – ' + record.name + (record.date ? ' (' + record.date + ')' : '') : '';
+  $('recordLine').textContent = record.ms ? 'Bahnrekord ' + fmt(record.ms) + ' – ' + record.name + (record.date ? ' (' + record.date + ')' : '') : '';
 }
 function renderTech(){
   $('btnIp').textContent = S.ip || (backendCfg ? backendCfg.ip : '–');
@@ -598,7 +749,10 @@ function renderTech(){
   $('reads').innerHTML = readLog.join('<br>') || 'Noch keine Lesungen…';
 }
 
-function show(id){ ['sSetup','sRace','sResult'].forEach(s => $(s).classList.toggle('on', s === id)); }
+function show(id){
+  ['sSetup','sRace','sResult','sHist'].forEach(s => $(s).classList.toggle('on', s === id));
+  document.body.classList.toggle('racing', id === 'sRace');
+}
 
 /* =========================================================
    Bildschirmtastatur
@@ -640,6 +794,7 @@ document.addEventListener('click', e => {
   else if (ds.name != null){ const i = +ds.name; openKb('Name Fahrer ' + (i + 1), /^Fahrer \d$/.test(S.drivers[i].name) ? '' : S.drivers[i].name, v => { S.drivers[i].name = v || ('Fahrer ' + (i + 1)); save('carrera.settings', S); renderSetup(); }); }
   else if (ds.learn != null){ const i = +ds.learn; if (i < S.count){ learnIdx = learnIdx === i ? -1 : i; renderSetup(); } }
   else if (ds.plus != null){ if (R && R.state === 'run') registerPass(+ds.plus, performance.now(), true); }
+  else if (ds.hist != null){ const r = history.list[+ds.hist]; if (r){ renderResult(r, true); show('sResult'); } }
   else if (ds.k != null) kbPress(ds.k);
 });
 $('btnStart').onclick = () => { learnIdx = -1; beep(1, 0.01, 0); startRace(); };
@@ -650,8 +805,31 @@ $('btnFinish').onclick = () => {
   if (R.state === 'run' && !R.flagT){ R.flagT = performance.now(); toast('Zielflagge – nächste Durchfahrt zählt als Ziel'); renderRace(); }
   else { R.drivers.forEach(d => d.finished = true); endRace(); }
 };
-$('btnAbort').onclick = () => { R = null; $('cd').classList.remove('on'); renderSetup(); show('sSetup'); };
+(function(){
+  const b = $('btnAbort'); let t = null;
+  const stop = () => { clearTimeout(t); t = null; b.classList.remove('holding'); };
+  b.addEventListener('pointerdown', () => {
+    b.classList.add('holding');
+    t = setTimeout(() => { stop(); R = null; $('cd').classList.remove('on'); renderSetup(); show('sSetup'); }, 900);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => { if (t){ stop(); toast('Zum Abbrechen gedrückt halten'); } }));
+})();
+$('btnHist').onclick = () => { renderHistory(); show('sHist'); };
+$('btnHistClose').onclick = () => { renderSetup(); show('sSetup'); };
+$('btnHistBack').onclick = () => { renderHistory(); show('sHist'); };
+$('btnHistClear').onclick = () => {
+  const b = $('btnHistClear');
+  if (b.dataset.sure){ history = { list: [] }; save('carrera.history', history); renderHistory(); delete b.dataset.sure; b.textContent = 'Verlauf löschen'; }
+  else { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Verlauf löschen'; }, 3000); }
+};
 $('btnTech').onclick = () => { renderTech(); $('techModal').classList.add('on'); };
+$('btnReaderWeb').onclick = () => {
+  const ip = S.ip || (backendCfg && backendCfg.ip) || '192.168.0.79';
+  $('webTitle').textContent = 'Reader-Weboberfläche · ' + ip;
+  $('webFrame').src = 'http://' + ip + '/';
+  $('webModal').classList.add('on');
+};
+$('btnWebClose').onclick = () => { $('webModal').classList.remove('on'); $('webFrame').src = 'about:blank'; };
 $('btnTechClose').onclick = () => $('techModal').classList.remove('on');
 $('btnConnect').onclick = () => { sendConnect(); toast('Verbinde Reader (' + (S.ip || '?') + ', ' + S.poll + ' ms)…'); };
 $('btnIp').onclick = () => openKb('Reader-IP', S.ip, v => { if (v) S.ip = v; save('carrera.settings', S); renderTech(); }, true);

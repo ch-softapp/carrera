@@ -49,6 +49,13 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
       res.end(data.replace('__BACKEND_PORT__', String(BACKEND_PORT)));
     });
+  } else if (req.url.startsWith('/fonts/')) {
+    // Schriften für die Renn-Oberfläche (offline, ohne Internet)
+    const name = path.basename(decodeURIComponent(req.url.split('?')[0]));
+    const file = path.join(__dirname, 'fonts', name);
+    if (!/^[\w.-]+\.woff2$/.test(name) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'max-age=31536000' });
+    fs.createReadStream(file).pipe(res);
   } else if (req.url === '/' || req.url === '/index.html') {
     fs.readFile(GUI_FILE, 'utf-8', (err, data) => {
       if (err) {

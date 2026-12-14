@@ -48,7 +48,21 @@ Bildschirmschoner abschalten: `sudo raspi-config` → Display Options → Screen
 
 Nach der Zielflagge (Rundenzahl erreicht oder Zeit abgelaufen) beendet jeder Fahrer mit seiner nächsten Durchfahrt das Rennen. Nach 30 s wird gewertet, wie es steht, falls ein Auto liegen geblieben ist.
 
-**+1 Runde** am Fahrer oder die Tasten **1–4** zählen eine Runde von Hand, falls der Reader ein Auto verpasst. Das geht auch ohne Reader, als Test.
+Ein **Antippen der Fahrerzeile** oder die Tasten **1–4** zählen eine Runde von Hand, falls der Reader ein Auto verpasst. Das geht auch ohne Reader, als Test.
+
+## Während des Rennens
+
+- Die Fahrer sind nach Platz sortiert. Wer führt, steht oben mit goldenem Rahmen und „FÜHRT“.
+- Lila zeigt die schnellste Runde des Rennens, grün eine neue persönliche Bestzeit.
+- Oben rechts sind die Zielflagge und Abbrechen. Abbrechen funktioniert nur, wenn man den Knopf gedrückt hält.
+
+## Letzte Rennen
+
+Auf dem Startbildschirm unter **Letzte Rennen**. Gespeichert werden die letzten 50 Rennen auf dem Pi (im Browser-Profil des Kiosks). Antippen öffnet die Ergebnistabelle.
+
+## Sendeleistung des Readers
+
+Unter **Technik → Reader-Einstellungen (Leistung)** öffnet sich die Weboberfläche des DTE804. Dort stellst du die Sendeleistung ein.
 
 ## Zeitmessung
 
