@@ -13,6 +13,10 @@ done
 install -d "${ROOTFS_DIR}/etc/NetworkManager/system-connections"
 install -m 600 files/carrera-eth0.nmconnection "${ROOTFS_DIR}/etc/NetworkManager/system-connections/carrera-eth0.nmconnection"
 
+# Pi-Adresse aus der Oberfläche ändern dürfen (nur nmcli)
+echo "${FIRST_USER_NAME} ALL=(root) NOPASSWD: /usr/bin/nmcli" > "${ROOTFS_DIR}/etc/sudoers.d/020_carrera-nmcli"
+chmod 440 "${ROOTFS_DIR}/etc/sudoers.d/020_carrera-nmcli"
+
 cat files/bash_profile_kiosk >> "${ROOTFS_DIR}/home/${FIRST_USER_NAME}/.bash_profile"
 
 # Display nie abschalten

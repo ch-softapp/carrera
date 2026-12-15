@@ -11,6 +11,9 @@
  *   GET    /api/update/check     neueste Version auf GitHub
  *   POST   /api/update           neueste Version von GitHub installieren und neu starten
  *   GET    /api/netcheck         Netzwerk zum Reader prüfen
+ *   GET    /api/scan             Reader im LAN suchen (Port 33000 ifm TCP/IP, 5084 LLRP)
+ *   GET    /api/pi-ip            LAN-Adresse des Pi (eth0)
+ *   POST   /api/pi-ip            LAN-Adresse ändern ({address, prefix} oder {dhcp:true})
  *
  * Daten liegen in ./data (wird bei Updates nicht überschrieben).
  */
@@ -143,6 +146,89 @@ async function netcheck() {
   return out;
 }
 
+/* ---------- Reader suchen ---------- */
+function ipToInt(ip){ return ip.split('.').reduce((v, o) => (v << 8) + (+o), 0) >>> 0; }
+function intToIp(n){ return [24, 16, 8, 0].map(s => (n >>> s) & 255).join('.'); }
+function httpTitle(ip){
+  return new Promise(resolve => {
+    const req = require('http').get({ host: ip, port: 80, path: '/', timeout: 1500 }, r => {
+      let b = ''; r.on('data', c => { if (b.length < 20000) b += c; });
+      r.on('end', () => { const m = b.match(/<title>([^<]{1,80})<\/title>/i); resolve(m ? m[1].trim() : ''); });
+    });
+    req.on('timeout', () => req.destroy()); req.on('error', () => resolve(''));
+  });
+}
+async function scan(){
+  const ifs = os.networkInterfaces();
+  const nets = [];
+  for (const [name, addrs] of Object.entries(ifs)){
+    if (name === 'lo') continue;
+    for (const a of addrs || []){
+      if (!(a.family === 'IPv4' || a.family === 4) || a.internal) continue;
+      // höchstens ein /24 je Adresse durchsuchen
+      const base = ipToInt(a.address) & 0xFFFFFF00;
+      if (!nets.some(n => n.base === base)) nets.push({ base, iface: name, self: a.address });
+    }
+  }
+  const targets = [];
+  nets.forEach(n => { for (let h = 1; h < 255; h++){ const ip = intToIp(n.base + h); if (ip !== n.self) targets.push({ ip, iface: n.iface }); } });
+  const PORTS = [33000, 5084];
+  const found = [];
+  let i = 0;
+  async function worker(){
+    while (i < targets.length){
+      const t = targets[i++];
+      for (const port of PORTS){
+        const r = await tcpCheck(t.ip, port, 400);
+        if (r.ok){
+          let f = found.find(x => x.ip === t.ip);
+          if (!f){ f = { ip: t.ip, iface: t.iface, ports: [] }; found.push(f); }
+          f.ports.push(port);
+        }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 64 }, worker));
+  for (const f of found){
+    f.title = await httpTitle(f.ip);
+    f.type = f.ports.includes(33000) ? 'ifm TCP/IP (z. B. DTE804)' : 'LLRP-Reader';
+  }
+  found.sort((a, b) => ipToInt(a.ip) - ipToInt(b.ip));
+  return { nets: nets.map(n => intToIp(n.base) + '/24 (' + n.iface + ')'), found };
+}
+
+/* ---------- LAN-Adresse des Pi (NetworkManager) ---------- */
+const NM_CON = 'carrera-eth0';
+function run(cmd, args){
+  return new Promise(resolve => execFile(cmd, args, { timeout: 20000 }, (err, stdout, stderr) =>
+    resolve({ ok: !err, out: String(stdout || '').trim(), err: String(stderr || (err && err.message) || '').trim() })));
+}
+async function piIp(){
+  const eth = (os.networkInterfaces().eth0 || []).filter(a => a.family === 'IPv4' || a.family === 4).map(a => a.address + '/' + (a.cidr ? a.cidr.split('/')[1] : '24'));
+  if (process.platform !== 'linux') return { editable: false, current: eth, note: 'Nur auf dem Pi änderbar' };
+  const r = await run('nmcli', ['-g', 'ipv4.method,ipv4.addresses', 'con', 'show', NM_CON]);
+  if (!r.ok) return { editable: false, current: eth, note: 'Verbindung „' + NM_CON + '“ nicht gefunden' };
+  const [method, addrs] = r.out.split('\n');
+  return { editable: true, method, configured: (addrs || '').split(',').map(x => x.trim()).filter(Boolean), current: eth };
+}
+async function setPiIp(b){
+  if (process.platform !== 'linux') throw new Error('Nur auf dem Pi möglich');
+  let args;
+  if (b.dhcp) args = ['con', 'mod', NM_CON, 'ipv4.method', 'auto', 'ipv4.addresses', ''];
+  else {
+    const a = String(b.address || '').trim(), p = parseInt(b.prefix || 24, 10);
+    const ok = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(a);
+    if (!ok || ok.slice(1).some(o => +o > 255) || +ok[4] === 0 || +ok[4] === 255) throw new Error('Ungültige Adresse: ' + a);
+    if (!(p >= 8 && p <= 30)) throw new Error('Ungültige Netzmaske /' + p);
+    args = ['con', 'mod', NM_CON, 'ipv4.method', 'manual', 'ipv4.addresses', a + '/' + p];
+  }
+  const m = await run('sudo', ['-n', 'nmcli'].concat(args));
+  if (!m.ok) throw new Error('Speichern fehlgeschlagen: ' + m.err);
+  const up = await run('sudo', ['-n', 'nmcli', 'con', 'up', NM_CON]);
+  const state = await piIp();
+  return Object.assign(state, { applied: up.ok, warning: up.ok ? '' : 'Gespeichert. Aktiv wird die Adresse, sobald ein LAN-Kabel steckt (' + up.err + ')' });
+}
+
 /* ---------- CSV ---------- */
 function csv(list) {
   const num = ms => ms == null ? '' : (ms / 1000).toFixed(3).replace('.', ',');
@@ -208,6 +294,9 @@ async function handle(req, res) {
       return;
     }
     if (url === '/api/netcheck') return send(res, 200, { checks: await netcheck() });
+    if (url === '/api/scan') return send(res, 200, await scan());
+    if (url === '/api/pi-ip' && req.method === 'GET') return send(res, 200, await piIp());
+    if (url === '/api/pi-ip' && req.method === 'POST') return send(res, 200, await setPiIp(await readBody(req)));
     send(res, 404, { error: 'unbekannt' });
   } catch (e) {
     send(res, 500, { error: e.message });

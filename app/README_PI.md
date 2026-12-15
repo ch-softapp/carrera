@@ -89,6 +89,8 @@ Unter **Technik → Reader-Einstellungen (Leistung)** öffnet sich die Weboberfl
 
 ## Technik
 
+- **Reader suchen:** Durchsucht das Netz des Pi (je Adresse ein /24-Netz) nach Geräten mit Port 33000 (ifm TCP/IP) oder 5084 (LLRP). Ein Tipp auf einen Treffer übernimmt die Adresse und verbindet.
+- **Pi-Adresse (LAN):** Feste Adresse wie `192.168.0.60/24` eintragen oder auf automatisch (DHCP) stellen. Der Pi muss im selben Netz sein wie der Reader. Ändert die NetworkManager-Verbindung `carrera-eth0`.
 - **Netzwerk prüfen:** Prüft LAN-Kabel, IP-Adresse, ob der Reader antwortet und ob Internet da ist. Bei Fehlern steht ein Hinweis dabei.
 - **Software-Update:** Holt die neueste Version von GitHub (`ch-softapp/carrera`, Branch `main`) und startet neu. Das braucht Internet, z. B. über WLAN. Einstellungen, Fahrer und Rennen bleiben erhalten.
 

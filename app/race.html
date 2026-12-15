@@ -301,7 +301,8 @@
 <!-- Technik -->
 <div class="modal" id="techModal"><div class="box">
   <h3 style="margin:0">Technik / Reader</h3>
-  <div class="row"><span class="lbl">Reader-IP</span><button id="btnIp" style="min-width:200px" class="num"></button></div>
+  <div class="row"><span class="lbl">Reader-IP</span><button id="btnIp" style="min-width:170px" class="num"></button><button id="btnScan">Reader suchen</button></div>
+  <div class="row"><span class="lbl">Pi-Adresse (LAN)</span><button id="btnPiIp" style="min-width:170px" class="num">…</button><button id="btnPiIpEdit">Ändern</button></div>
   <div class="row"><span class="lbl">Abfrage-Intervall (Poll)</span>
     <div class="step"><button data-step="poll" data-d="-1">−</button><span class="v" id="vPoll"></span><button data-step="poll" data-d="1">+</button></div></div>
   <div class="row"><span class="lbl">Durchfahrt Ende nach Lücke</span>
@@ -325,6 +326,23 @@
   <h3>Netzwerk zum Reader</h3>
   <div id="netList"><div style="color:var(--mute)">Prüfe…</div></div>
   <div class="row"><button id="btnNetAgain" style="flex:1">Erneut prüfen</button><button data-close="netModal" style="flex:1;background:var(--accent);color:#000;font-weight:700">Schließen</button></div>
+</div></div>
+
+<!-- Reader suchen -->
+<div class="modal" id="scanModal"><div class="box">
+  <h3>Reader im Netz suchen</h3>
+  <div id="scanInfo" style="font-size:14px;color:var(--mute)"></div>
+  <div id="scanList" style="display:flex;flex-direction:column;gap:6px"></div>
+  <div class="row"><button id="btnScanAgain" style="flex:1">Erneut suchen</button><button data-close="scanModal" style="flex:1;background:var(--accent);color:#000;font-weight:700">Schließen</button></div>
+</div></div>
+
+<!-- Pi-Adresse -->
+<div class="modal" id="piModal"><div class="box">
+  <h3>LAN-Adresse des Pi</h3>
+  <div id="piInfo" style="font-size:16px;line-height:1.5"></div>
+  <div style="font-size:13px;color:var(--mute)">Der Pi muss im selben Netz wie der Reader sein. Beispiel: Reader 192.168.0.79 → Pi 192.168.0.50/24.</div>
+  <div class="row"><button id="btnPiSet" style="flex:1;background:var(--good);color:#04210f;font-weight:800;border:none">Feste Adresse eingeben</button><button id="btnPiDhcp" style="flex:1">Automatisch (DHCP)</button>
+    <button data-close="piModal" style="flex:1;background:var(--accent);color:#000;font-weight:700">Schließen</button></div>
 </div></div>
 
 <!-- Software-Update -->
@@ -884,7 +902,7 @@ function renderHistory(){
       '<span class="m">' + MODES[r.mode] + '</span></button>';
   }).join('') : '<div style="color:var(--mute);padding:12px">Noch keine Rennen gespeichert.</div>';
   const local = /^(localhost|127\.)/.test(location.hostname);
-  $('histHint').textContent = !historyOnServer ? 'nur in diesem Browser gespeichert' : (local ? 'Vom Handy/PC: http://192.168.0.50:8789/race' : '');
+  $('histHint').textContent = !historyOnServer ? 'nur in diesem Browser gespeichert' : (local ? 'Vom Handy/PC: http://' + ((piState && (piState.configured || piState.current || [])[0]) || '192.168.0.50').split('/')[0] + ':8789/race' : '');
   $('btnCsv').style.display = historyOnServer && !local ? 'flex' : 'none';
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -997,7 +1015,7 @@ function openKb(label, val, done, numeric){
 }
 function renderKb(){
   $('kbField').textContent = kbVal;
-  const rows = kbNum ? ['123', '456', '789', '.0'] : KB_ABC;
+  const rows = kbNum ? ['123', '456', '789', '.0/'] : KB_ABC;
   let h = rows.map(r => '<div class="kr">' + [...r].map(c => {
     const k = kbShift ? c.toUpperCase() : c; return '<button data-k="' + esc(k) + '">' + esc(k) + '</button>';
   }).join('') + '</div>').join('');
@@ -1022,6 +1040,7 @@ document.addEventListener('click', e => {
   if (ds.close){ $(ds.close).classList.remove('on'); return; }
   if (ds.split != null){ e.stopPropagation(); if (R && R.state === 'run') splitLap(+ds.split); return; }
   if (ds.lapsrow != null){ showLaps(+ds.lapsrow); return; }
+  if (ds.useip){ S.ip = ds.useip; save('carrera.settings', S); $('scanModal').classList.remove('on'); renderTech(); sendConnect(); toast('Reader ' + ds.useip + ' übernommen – verbinde…'); return; }
   if (ds.fs){ S.falseStart = ds.fs; save('carrera.settings', S); renderSetup(); return; }
   if (ds.pick){ const p = prof(ds.pick); $('pickModal').classList.remove('on'); if (p) assign(pickIdx, p); return; }
   if (ds.pren){ const p = prof(ds.pren); if (p) openKb('Fahrer umbenennen', p.name, v => { if (v){ p.name = v; S.drivers.forEach(d => { if (d.pid === p.id) d.name = v; }); saveProfiles(); save('carrera.settings', S); openPicker(pickIdx); renderSetup(); } }); return; }
@@ -1068,7 +1087,7 @@ $('btnFinish').onclick = () => {
   });
   ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => { if (t){ stop(); toast('Zum Abbrechen gedrückt halten'); } }));
 })();
-$('btnHist').onclick = async () => { renderHistory(); show('sHist'); await loadHistory(); renderHistory(); };
+$('btnHist').onclick = async () => { renderHistory(); show('sHist'); await Promise.all([loadHistory(), loadPiIp()]); renderHistory(); };
 $('btnHistClose').onclick = () => { renderSetup(); show('sSetup'); };
 $('btnHistBack').onclick = () => { renderHistory(); show('sHist'); };
 $('btnHistClear').onclick = () => {
@@ -1076,7 +1095,7 @@ $('btnHistClear').onclick = () => {
   if (b.dataset.sure){ history = { list: [] }; save('carrera.history', history); api('DELETE', '/api/history').catch(() => {}); renderHistory(); delete b.dataset.sure; b.textContent = 'Verlauf löschen'; }
   else { b.dataset.sure = '1'; b.textContent = 'Wirklich löschen?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Verlauf löschen'; }, 3000); }
 };
-$('btnTech').onclick = () => { renderTech(); $('techModal').classList.add('on'); };
+$('btnTech').onclick = () => { renderTech(); $('techModal').classList.add('on'); loadPiIp(); };
 $('btnReaderWeb').onclick = () => {
   const ip = S.ip || (backendCfg && backendCfg.ip) || '192.168.0.79';
   $('webTitle').textContent = 'Reader-Weboberfläche · ' + ip;
@@ -1119,6 +1138,64 @@ $('btnUpdGo').onclick = async () => {
     setTimeout(function wait(){ fetch('/api/version').then(r => r.ok ? location.reload() : setTimeout(wait, 1500)).catch(() => setTimeout(wait, 1500)); }, 4000);
   } catch (e) { $('updInfo').innerHTML += '<br><span style="color:var(--bad)">' + esc(e.message) + '</span>'; $('btnUpdGo').disabled = false; }
 };
+/* ---------- Reader suchen ---------- */
+async function runScan(){
+  $('scanModal').classList.add('on');
+  $('scanList').innerHTML = ''; $('scanInfo').textContent = 'Suche läuft (ca. 5–10 s)…';
+  $('btnScanAgain').disabled = true;
+  try {
+    const r = await api('GET', '/api/scan');
+    $('scanInfo').textContent = 'Durchsucht: ' + (r.nets.join(', ') || 'kein Netz') + ' · gefunden: ' + r.found.length;
+    $('scanList').innerHTML = r.found.length ? r.found.map(f =>
+      '<div class="pitem"><button class="pick" data-useip="' + f.ip + '"><span class="num" style="font-size:22px">' + f.ip + '</span><small>' + esc(f.title || f.type) + ' · Port ' + f.ports.join(', ') + '</small></button></div>').join('')
+      : '<div style="color:var(--mute);padding:8px">Kein Reader gefunden. Kabel und Strom prüfen. Liegt der Reader in einem anderen Netz, zuerst die Pi-Adresse anpassen.</div>';
+  } catch (e) { $('scanInfo').textContent = 'Suche nicht möglich: ' + e.message; }
+  $('btnScanAgain').disabled = false;
+}
+$('btnScan').onclick = runScan;
+$('btnScanAgain').onclick = runScan;
+
+/* ---------- Pi-Adresse ---------- */
+let piState = null;
+function piText(st){
+  if (!st) return '–';
+  if (st.method === 'auto') return 'automatisch (DHCP)' + (st.current && st.current.length ? ' · ' + st.current[0] : '');
+  return (st.configured && st.configured[0]) || (st.current && st.current[0]) || '–';
+}
+async function loadPiIp(){
+  try { piState = await api('GET', '/api/pi-ip'); } catch (e) { piState = null; }
+  $('btnPiIp').textContent = piText(piState);
+  return piState;
+}
+function showPi(msg){
+  $('piInfo').innerHTML = 'Eingestellt: <b class="num">' + esc(piText(piState)) + '</b>' +
+    (piState && piState.current && piState.current.length ? '<br>Aktiv an eth0: <span class="num">' + esc(piState.current.join(', ')) + '</span>' : '<br><span style="color:var(--mute)">eth0 hat gerade keine Adresse (kein Kabel?)</span>') +
+    (piState && !piState.editable ? '<br><span style="color:var(--mute)">' + esc(piState.note || 'Hier nicht änderbar') + '</span>' : '') +
+    (msg ? '<br>' + msg : '');
+  $('btnPiSet').disabled = $('btnPiDhcp').disabled = !(piState && piState.editable);
+}
+async function applyPi(body){
+  showPi('Übernehme…');
+  try {
+    piState = await api('POST', '/api/pi-ip', body);
+    $('btnPiIp').textContent = piText(piState);
+    showPi(piState.warning ? '<span style="color:var(--orange)">' + esc(piState.warning) + '</span>' : '<b style="color:var(--good)">Übernommen.</b>');
+  } catch (e) { showPi('<span style="color:var(--bad)">' + esc(e.message) + '</span>'); }
+}
+const openPi = async () => { $('piModal').classList.add('on'); showPi('Lade…'); await loadPiIp(); showPi(''); };
+$('btnPiIp').onclick = openPi;
+$('btnPiIpEdit').onclick = openPi;
+$('btnPiSet').onclick = () => {
+  const cur = (piState && piState.configured && piState.configured[0]) || '192.168.0.50/24';
+  openKb('Neue Pi-Adresse (z. B. 192.168.0.50/24)', cur, v => {
+    if (!v) return;
+    const m = /^([\d.]+)(?:\/(\d{1,2}))?$/.exec(v);
+    if (!m) { showPi('<span style="color:var(--bad)">Format: 192.168.0.50/24</span>'); return; }
+    applyPi({ address: m[1], prefix: m[2] ? +m[2] : 24 });
+  }, true);
+};
+$('btnPiDhcp').onclick = () => applyPi({ dhcp: true });
+
 $('btnTechClose').onclick = () => $('techModal').classList.remove('on');
 $('btnConnect').onclick = () => { sendConnect(); toast('Verbinde Reader (' + (S.ip || '?') + ', ' + S.poll + ' ms)…'); };
 $('btnIp').onclick = () => openKb('Reader-IP', S.ip, v => { if (v) S.ip = v; save('carrera.settings', S); renderTech(); }, true);
